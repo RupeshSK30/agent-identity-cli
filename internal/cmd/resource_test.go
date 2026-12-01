@@ -3,6 +3,9 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -508,5 +511,114 @@ func TestServerConnectionShortAlias(t *testing.T) {
 	}
 	if short, _, err := run(t, "create", "sc", "--template"); err != nil || short != full {
 		t.Errorf("create sc --template differs from create server-connections --template: %v", err)
+	}
+}
+
+// testServer answers every request with status and body, and records the
+// requests it gets.
+func testServer(t *testing.T, status int, body string) *[]string {
+	t.Helper()
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got = append(got, r.Method+" "+r.URL.Path+" "+string(b))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(srv.Close)
+	isolate(t)
+	t.Setenv("IBM_AGENTID_SERVER", srv.URL)
+	t.Setenv("IBM_AGENTID_TOKEN", "the-token")
+	return &got
+}
+
+const testDefinition = "name: my-conn\ntype: http\nhttp:\n  base_url: https://api.example.com\n  authentication:\n    type: basic\n    username: u\n    password: hush\n"
+
+// test is offered for server connections only, and its --template needs no
+// server or sign-in.
+func TestTestVerbIsOfferedOnlyForServerConnections(t *testing.T) {
+	isolate(t)
+	out, _, err := run(t, "test", "--help")
+	if err != nil || !strings.Contains(out, "server-connections") {
+		t.Errorf("test --help: %q %v", out, err)
+	}
+	for _, other := range []string{"agents", "clients", "foos", "keystores", "rules"} {
+		if strings.Contains(out, other) {
+			t.Errorf("test must not be offered for %s: %q", other, out)
+		}
+	}
+	for _, name := range []string{"server-connections", "sc"} {
+		if _, _, err := run(t, "test", name, "--template"); err != nil {
+			t.Errorf("test %s --template: %v", name, err)
+		}
+	}
+	full, _, _ := run(t, "test", "server-connections", "--template")
+	if want, _, _ := run(t, "create", "server-connections", "--template"); full != want {
+		t.Error("test --template should print the same skeleton as create")
+	}
+}
+
+func TestTestPassPrintsChecks(t *testing.T) {
+	got := testServer(t, 200, `{"result":"pass","checks":[{"name":"dns","status":"pass"},{"name":"auth","status":"pass"}]}`)
+
+	out, errOut, err := withData(t, testDefinition, "test", "sc", "-o", "json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var res struct {
+		Result string `json:"result"`
+		Checks []struct{ Name, Status string }
+	}
+	if err := json.Unmarshal([]byte(out), &res); err != nil || res.Result != "pass" || len(res.Checks) != 2 {
+		t.Errorf("stdout should be the result only: %q %v", out, err)
+	}
+	if !strings.Contains(errOut, "real login attempt") {
+		t.Errorf("the warning belongs on stderr: %q", errOut)
+	}
+	if strings.Contains(out, "real login attempt") {
+		t.Errorf("the warning must not be on stdout: %q", out)
+	}
+	if len(*got) != 1 || !strings.HasPrefix((*got)[0], "POST /v1.0/server_connections/test ") || !strings.Contains((*got)[0], `"password":"hush"`) {
+		t.Errorf("request: %v", *got)
+	}
+}
+
+// A test that ran and failed is printed, and the command exits with an error.
+func TestTestFailExitsWithError(t *testing.T) {
+	testServer(t, 200, `{"result":"fail","checks":[{"name":"dns","status":"fail","code":"dns_failure","message":"no such host"}]}`)
+
+	out, _, err := withData(t, testDefinition, "test", "server-connections")
+	if !errors.Is(err, resource.ErrTestFailed) {
+		t.Errorf("err: %v", err)
+	}
+	if !strings.Contains(out, "dns_failure") || !strings.Contains(out, "result: fail") {
+		t.Errorf("the checks should still be printed: %q", out)
+	}
+}
+
+func TestTestServerErrors(t *testing.T) {
+	testServer(t, 429, `{"error":"too_many_tests","error_description":"retry later"}`)
+	out, _, err := withData(t, testDefinition, "test", "sc")
+	if err == nil || errors.Is(err, resource.ErrTestFailed) || !strings.Contains(err.Error(), "too_many_tests") || out != "" {
+		t.Errorf("429: out=%q err=%v", out, err)
+	}
+}
+
+// Bad input fails before any request is sent.
+func TestTestBadInputSendsNothing(t *testing.T) {
+	got := testServer(t, 200, `{"result":"pass","checks":[]}`)
+
+	if _, _, err := run(t, "test", "sc"); !errors.Is(err, input.ErrInvalidInput) {
+		t.Errorf("no data: %v", err)
+	}
+	if _, _, err := withData(t, "[1, 2]", "test", "sc"); err == nil {
+		t.Error("an array is not a definition")
+	}
+	if _, _, err := withData(t, testDefinition, "test", "sc", "-o", "table"); !errors.Is(err, input.ErrInvalidInput) {
+		t.Errorf("-o table: %v", err)
+	}
+	if len(*got) != 0 {
+		t.Errorf("no request may be sent: %v", *got)
 	}
 }

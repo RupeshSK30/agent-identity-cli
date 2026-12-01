@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-The resource commands manage server-side objects through the CRUD functions in `verify-sdk-go`: agents, clients and server connections first, others later. There are five verbs.
+The resource commands manage server-side objects through the CRUD functions in `verify-sdk-go`: agents, clients and server connections first, others later. There are six verbs.
 
 ```
 ibm-agentid get     <resource> [<id> | --name <name>]
@@ -10,6 +10,7 @@ ibm-agentid create  <resource> (-d <file|-> | --template)
 ibm-agentid replace <resource> (<id> | --name <name>) (-d <file|-> | --template)
 ibm-agentid patch   <resource> (<id> | --name <name>) (-d <file|-> | --template)
 ibm-agentid delete  <resource> (<id> | --name <name>) [--yes]
+ibm-agentid test    <resource> (-d <file|-> | --template)
 ```
 
 `get` is also the list command.
@@ -128,10 +129,19 @@ The package does not parse flags or print. The command layer does those. It does
 
 ### 5.6 `--template`
 
-* Available on `create`, `replace` and `patch`. It prints a skeleton payload with no server call and no login needed, like `login --template`.
+* Available on `create`, `replace`, `patch` and `test`. It prints a skeleton payload with no server call and no login needed, like `login --template`.
 * YAML has a comment per property. `-o json` prints JSON with no comments. This is the behavior in [`internal/input/spec.md`](../input/spec.md) §5. Templates are English data.
 * The same skeleton serves all three verbs. For `patch` the help text says to keep only the properties to change.
 * The template is a function of the resource definition and lives with it, not in `internal/input`.
+
+### 5.7 `test`
+
+* Runs a definition against its live target without storing it, for a resource whose definition has a `Test` function. Only server connections have one. A resource without it does not get the verb.
+* The data is the same as for `create`, and is parsed before the token is fetched. There is no target: the definition is not looked up.
+* The result is printed on stdout in `-o` format (`yaml` or `json`). The server answers 200 whether the test passes or fails, so the definition's function returns the result and whether it passed. A test that did not pass is printed, and then the command fails with `ErrTestFailed`, so that scripts can use the exit code.
+* A rejected request (bad data, `429` while too many tests run) is an error, shown as received, and prints nothing on stdout.
+* A note that the `auth` check is a real login attempt goes to stderr.
+* The call can outlast the shared HTTP client's timeout, so the definition uses a copy of the client with the definition's own `timeout_seconds`, plus a margin. The shared client is not changed.
 
 ---
 
@@ -185,6 +195,7 @@ For CI and other places where there is no `~/.ibm-agentid`. It is described in [
 | `ErrNotFound` | The target does not exist. |
 | `ErrAmbiguousName` | `--name` matches more than one object. |
 | `ErrNotConfirmed` | `delete` was not confirmed. |
+| `ErrTestFailed` | `test` ran and the result is fail. |
 
 * Messages use `i18n` IDs in the `resource.*` namespace. Resource names in messages come from `resource.<name>` IDs and are passed as `{{.Resource}}`, so one message serves every resource.
 * SDK and server errors are wrapped, not rewritten. The server's message is shown as received.
@@ -229,7 +240,7 @@ Foo's `server.go` behaves like a server so that every path can be tried: it refu
 
 ## 11. Documentation changes
 
-* `docs/get.md`, `docs/create.md`, `docs/replace.md`, `docs/patch.md`, `docs/delete.md`, and `docs/resources.md` for each resource and its properties.
+* `docs/get.md`, `docs/create.md`, `docs/replace.md`, `docs/patch.md`, `docs/delete.md`, `docs/test.md`, and `docs/resources.md` for each resource and its properties.
 * `docs/development.md`: the status table, the Layout and Adding a command sections, the "no registry" line (§1), and this spec in "Where the requirements live".
 * `docs/environment-variables.md`: move `IBM_AGENTID_SERVER` and `IBM_AGENTID_TOKEN` from "Planned" to "Authentication", with the precedence in §7.1. The `docs` test then requires them to be used in code. A "Planned" section with nothing left is removed.
 * `internal/profile/spec.md` §5: the escape hatch is no longer optional, and points here. `internal/oauth/spec.md` (where it says the variables stay planned) and `docs/development.md` (the "Not started" row) are updated to match.

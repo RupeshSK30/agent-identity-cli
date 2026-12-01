@@ -158,6 +158,102 @@ func (e RuleType) Valid() bool {
 	}
 }
 
+// Defines values for ServerConnectionCheckResultCode.
+const (
+	AuthEndpointUnreachable ServerConnectionCheckResultCode = "auth_endpoint_unreachable"
+	AuthFailed              ServerConnectionCheckResultCode = "auth_failed"
+	AuthRejected            ServerConnectionCheckResultCode = "auth_rejected"
+	ConnectFailed           ServerConnectionCheckResultCode = "connect_failed"
+	ConnectRefused          ServerConnectionCheckResultCode = "connect_refused"
+	ConnectTimeout          ServerConnectionCheckResultCode = "connect_timeout"
+	DnsFailure              ServerConnectionCheckResultCode = "dns_failure"
+	SecretUnresolved        ServerConnectionCheckResultCode = "secret_unresolved"
+	TargetBlocked           ServerConnectionCheckResultCode = "target_blocked"
+	TlsHandshakeFailed      ServerConnectionCheckResultCode = "tls_handshake_failed"
+	TlsHostnameMismatch     ServerConnectionCheckResultCode = "tls_hostname_mismatch"
+	TlsInvalidMaterial      ServerConnectionCheckResultCode = "tls_invalid_material"
+	TlsUntrustedCa          ServerConnectionCheckResultCode = "tls_untrusted_ca"
+)
+
+// Valid indicates whether the value is a known member of the ServerConnectionCheckResultCode enum.
+func (e ServerConnectionCheckResultCode) Valid() bool {
+	switch e {
+	case AuthEndpointUnreachable:
+		return true
+	case AuthFailed:
+		return true
+	case AuthRejected:
+		return true
+	case ConnectFailed:
+		return true
+	case ConnectRefused:
+		return true
+	case ConnectTimeout:
+		return true
+	case DnsFailure:
+		return true
+	case SecretUnresolved:
+		return true
+	case TargetBlocked:
+		return true
+	case TlsHandshakeFailed:
+		return true
+	case TlsHostnameMismatch:
+		return true
+	case TlsInvalidMaterial:
+		return true
+	case TlsUntrustedCa:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerConnectionCheckResultName.
+const (
+	Auth         ServerConnectionCheckResultName = "auth"
+	Dns          ServerConnectionCheckResultName = "dns"
+	TlsHandshake ServerConnectionCheckResultName = "tls_handshake"
+	Transport    ServerConnectionCheckResultName = "transport"
+)
+
+// Valid indicates whether the value is a known member of the ServerConnectionCheckResultName enum.
+func (e ServerConnectionCheckResultName) Valid() bool {
+	switch e {
+	case Auth:
+		return true
+	case Dns:
+		return true
+	case TlsHandshake:
+		return true
+	case Transport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServerConnectionCheckResultStatus.
+const (
+	ServerConnectionCheckResultStatusFail    ServerConnectionCheckResultStatus = "fail"
+	ServerConnectionCheckResultStatusPass    ServerConnectionCheckResultStatus = "pass"
+	ServerConnectionCheckResultStatusSkipped ServerConnectionCheckResultStatus = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the ServerConnectionCheckResultStatus enum.
+func (e ServerConnectionCheckResultStatus) Valid() bool {
+	switch e {
+	case ServerConnectionCheckResultStatusFail:
+		return true
+	case ServerConnectionCheckResultStatusPass:
+		return true
+	case ServerConnectionCheckResultStatusSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ServerConnectionRetryBackoff.
 const (
 	ServerConnectionRetryBackoffExponential ServerConnectionRetryBackoff = "exponential"
@@ -179,15 +275,36 @@ func (e ServerConnectionRetryBackoff) Valid() bool {
 	}
 }
 
+// Defines values for ServerConnectionTestResultResult.
+const (
+	ServerConnectionTestResultResultFail ServerConnectionTestResultResult = "fail"
+	ServerConnectionTestResultResultPass ServerConnectionTestResultResult = "pass"
+)
+
+// Valid indicates whether the value is a known member of the ServerConnectionTestResultResult enum.
+func (e ServerConnectionTestResultResult) Valid() bool {
+	switch e {
+	case ServerConnectionTestResultResultFail:
+		return true
+	case ServerConnectionTestResultResultPass:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ServerConnectionType.
 const (
-	Http ServerConnectionType = "http"
-	Ldap ServerConnectionType = "ldap"
+	ConsentProvider ServerConnectionType = "consent_provider"
+	Http            ServerConnectionType = "http"
+	Ldap            ServerConnectionType = "ldap"
 )
 
 // Valid indicates whether the value is a known member of the ServerConnectionType enum.
 func (e ServerConnectionType) Valid() bool {
 	switch e {
+	case ConsentProvider:
+		return true
 	case Http:
 		return true
 	case Ldap:
@@ -221,7 +338,7 @@ type Error struct {
 	ErrorDescription *string `json:"error_description,omitempty" yaml:"error_description,omitempty"`
 }
 
-// HTTPConnectionConfig Configuration for type=http connections.
+// HTTPConnectionConfig Configuration for type=http and type=consent_provider connections.
 type HTTPConnectionConfig struct {
 	Authentication *ServerConnectionAuthentication `json:"authentication,omitempty" yaml:"authentication,omitempty"`
 
@@ -366,12 +483,12 @@ type KeystoreWriteRequestKeystoreType string
 
 // LDAPConnectionConfig Configuration for type=ldap connections.
 type LDAPConnectionConfig struct {
-	// BindDnRef Reference to the service-account bind DN secret.
-	BindDnRef *string `json:"bind_dn_ref,omitempty" yaml:"bind_dn_ref,omitempty"`
+	// BindDn Service-account bind DN, or a `SecretResolver` reference to it.
+	BindDn *string `json:"bind_dn,omitempty" yaml:"bind_dn,omitempty"`
 
-	// BindPasswordRef Reference to the service-account bind password secret.
-	BindPasswordRef *string `json:"bind_password_ref,omitempty" yaml:"bind_password_ref,omitempty"`
-	Host            string  `json:"host" yaml:"host"`
+	// BindPassword Service-account bind password, or a `SecretResolver` reference to it. Stored encrypted.
+	BindPassword *string `json:"bind_password,omitempty" yaml:"bind_password,omitempty"`
+	Host         string  `json:"host" yaml:"host"`
 
 	// PoolMaxIdleTime Go duration string, for example "2m30s". Defaults to 5m.
 	PoolMaxIdleTime *string `json:"pool_max_idle_time,omitempty" yaml:"pool_max_idle_time,omitempty"`
@@ -512,7 +629,7 @@ type ServerConnection struct {
 	// CreatedAt Time when the server connection was created.
 	CreatedAt *time.Time `json:"created_at,omitempty" yaml:"created_at,omitempty"`
 
-	// Http Configuration for type=http connections.
+	// Http Configuration for type=http and type=consent_provider connections.
 	Http *HTTPConnectionConfig `json:"http,omitempty" yaml:"http,omitempty"`
 
 	// Ldap Configuration for type=ldap connections.
@@ -521,7 +638,7 @@ type ServerConnection struct {
 	// Name Server connection name: the identifier, unique per tenant and immutable. Optional on PUT; when present it must equal the path name.
 	Name string `json:"name" yaml:"name"`
 
-	// Type Server connection type.
+	// Type Server connection type. A consent_provider connection carries its configuration in the http object and must define exactly the operations assess_consent and store_consents.
 	Type ServerConnectionType `json:"type" yaml:"type"`
 
 	// UpdatedAt Time when the server connection was last updated.
@@ -530,11 +647,11 @@ type ServerConnection struct {
 
 // ServerConnectionAuthentication defines model for ServerConnectionAuthentication.
 type ServerConnectionAuthentication struct {
+	// ApiKey API key, or a `SecretResolver` reference to it. Stored encrypted.
+	ApiKey *string `json:"api_key,omitempty" yaml:"api_key,omitempty"`
+
 	// ApiKeyHeader HTTP header used to send the API key.
 	ApiKeyHeader *string `json:"api_key_header,omitempty" yaml:"api_key_header,omitempty"`
-
-	// ApiKeyRef Reference to the API key.
-	ApiKeyRef *string `json:"api_key_ref,omitempty" yaml:"api_key_ref,omitempty"`
 
 	// ClientId OAuth client ID. Resolved through the secret resolver when one is configured.
 	ClientId *string `json:"client_id,omitempty" yaml:"client_id,omitempty"`
@@ -562,6 +679,30 @@ type ServerConnectionAuthentication struct {
 	Username *string `json:"username,omitempty" yaml:"username,omitempty"`
 }
 
+// ServerConnectionCheckResult Outcome of one check of a server connection test.
+type ServerConnectionCheckResult struct {
+	// Code Failure code. Present only when status is fail.
+	Code *ServerConnectionCheckResultCode `json:"code,omitempty" yaml:"code,omitempty"`
+
+	// Message What was checked or why it failed. Names configuration fields, never secret values.
+	Message *string `json:"message,omitempty" yaml:"message,omitempty"`
+
+	// Name The check.
+	Name ServerConnectionCheckResultName `json:"name" yaml:"name"`
+
+	// Status pass: the check succeeded. fail: the check failed. skipped: the check did not run, because an earlier check failed or because it does not apply to this connection.
+	Status ServerConnectionCheckResultStatus `json:"status" yaml:"status"`
+}
+
+// ServerConnectionCheckResultCode Failure code. Present only when status is fail.
+type ServerConnectionCheckResultCode string
+
+// ServerConnectionCheckResultName The check.
+type ServerConnectionCheckResultName string
+
+// ServerConnectionCheckResultStatus pass: the check succeeded. fail: the check failed. skipped: the check did not run, because an earlier check failed or because it does not apply to this connection.
+type ServerConnectionCheckResultStatus string
+
 // ServerConnectionListResponse defines model for ServerConnectionListResponse.
 type ServerConnectionListResponse struct {
 	Count *int `json:"count,omitempty" yaml:"count,omitempty"`
@@ -587,30 +728,42 @@ type ServerConnectionSummary struct {
 	CreatedAt *time.Time `json:"created_at,omitempty" yaml:"created_at,omitempty"`
 	Name      string     `json:"name" yaml:"name"`
 
-	// Type Server connection type.
+	// Type Server connection type. A consent_provider connection carries its configuration in the http object and must define exactly the operations assess_consent and store_consents.
 	Type      ServerConnectionType `json:"type" yaml:"type"`
 	UpdatedAt *time.Time           `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
 }
 
 // ServerConnectionTLS defines model for ServerConnectionTLS.
 type ServerConnectionTLS struct {
-	// CaCertRef Optional keystore reference for a custom CA certificate.
-	CaCertRef *string `json:"ca_cert_ref,omitempty" yaml:"ca_cert_ref,omitempty"`
+	// CaCert Optional custom CA certificate PEM, or a keystore reference to it.
+	CaCert *string `json:"ca_cert,omitempty" yaml:"ca_cert,omitempty"`
 
-	// ClientCertRef Optional keystore reference for an mTLS client certificate.
-	ClientCertRef *string `json:"client_cert_ref,omitempty" yaml:"client_cert_ref,omitempty"`
+	// ClientCert Optional mTLS client certificate PEM, or a keystore reference to it.
+	ClientCert *string `json:"client_cert,omitempty" yaml:"client_cert,omitempty"`
 
-	// ClientKeyRef Optional keystore reference for an mTLS client key.
-	ClientKeyRef            *string `json:"client_key_ref,omitempty" yaml:"client_key_ref,omitempty"`
+	// ClientKey Optional mTLS client key PEM, or a keystore reference to it. Stored encrypted.
+	ClientKey               *string `json:"client_key,omitempty" yaml:"client_key,omitempty"`
 	VerifyServerCertificate *bool   `json:"verify_server_certificate,omitempty" yaml:"verify_server_certificate,omitempty"`
 }
 
-// ServerConnectionType Server connection type.
+// ServerConnectionTestResult Result of testing a server connection definition.
+type ServerConnectionTestResult struct {
+	// Checks All four checks, in the order they run.
+	Checks []ServerConnectionCheckResult `json:"checks" yaml:"checks"`
+
+	// Result pass when no check failed. Skipped checks do not fail the test.
+	Result ServerConnectionTestResultResult `json:"result" yaml:"result"`
+}
+
+// ServerConnectionTestResultResult pass when no check failed. Skipped checks do not fail the test.
+type ServerConnectionTestResultResult string
+
+// ServerConnectionType Server connection type. A consent_provider connection carries its configuration in the http object and must define exactly the operations assess_consent and store_consents.
 type ServerConnectionType string
 
-// ServerConnectionWriteRequest Request body for POST and PUT. Exactly one of http or ldap must be supplied and it must match type.
+// ServerConnectionWriteRequest Request body for POST and PUT. Exactly one of http or ldap must be supplied and it must match type. type=http and type=consent_provider use the http object.
 type ServerConnectionWriteRequest struct {
-	// Http Configuration for type=http connections.
+	// Http Configuration for type=http and type=consent_provider connections.
 	Http *HTTPConnectionConfig `json:"http,omitempty" yaml:"http,omitempty"`
 
 	// Ldap Configuration for type=ldap connections.
@@ -619,7 +772,7 @@ type ServerConnectionWriteRequest struct {
 	// Name Server connection name: the identifier, unique per tenant and immutable. Optional on PUT; when present it must equal the path name.
 	Name string `json:"name" yaml:"name"`
 
-	// Type Server connection type.
+	// Type Server connection type. A consent_provider connection carries its configuration in the http object and must define exactly the operations assess_consent and store_consents.
 	Type ServerConnectionType `json:"type" yaml:"type"`
 }
 
@@ -679,6 +832,9 @@ type ReplaceRuleJSONRequestBody = RuleReplaceRequest
 
 // CreateServerConnectionJSONRequestBody defines body for CreateServerConnection for application/json ContentType.
 type CreateServerConnectionJSONRequestBody = ServerConnectionWriteRequest
+
+// TestServerConnectionJSONRequestBody defines body for TestServerConnection for application/json ContentType.
+type TestServerConnectionJSONRequestBody = ServerConnectionWriteRequest
 
 // ReplaceServerConnectionJSONRequestBody defines body for ReplaceServerConnection for application/json ContentType.
 type ReplaceServerConnectionJSONRequestBody = ServerConnectionWriteRequest
@@ -895,6 +1051,64 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1.0/server_connections (the `CreateServerConnection` operationId).
 	CreateServerConnection(ctx context.Context, body CreateServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TestServerConnectionWithBody Test a server connection definition.
+	//
+	// Tests a server connection definition against its live target without storing
+	// anything. The body is the same as for create. The name is validated but is
+	// not looked up, so the definition may or may not exist already.
+	//
+	// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+	// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+	// TLS settings) and `auth`. When a check fails, the remaining checks are
+	// skipped.
+	//
+	// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+	// target. HTTP connections are probed with one GET request to the first
+	// operation (by name) that is a GET without `{variable}` placeholders, or to
+	// `base_url` when there is none; OAuth connections also request a token from
+	// `token_url`. LDAP connections bind as the service account and read the root
+	// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+	// wrong credentials can lock the account on the target.
+	//
+	// Transform scripts and rules are neither validated nor run.
+	//
+	// The call takes up to `timeout_seconds` of the definition (default 30). It
+	// returns 200 whether the test passes or fails; read `result`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+	TestServerConnectionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TestServerConnection Test a server connection definition.
+	//
+	// Tests a server connection definition against its live target without storing
+	// anything. The body is the same as for create. The name is validated but is
+	// not looked up, so the definition may or may not exist already.
+	//
+	// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+	// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+	// TLS settings) and `auth`. When a check fails, the remaining checks are
+	// skipped.
+	//
+	// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+	// target. HTTP connections are probed with one GET request to the first
+	// operation (by name) that is a GET without `{variable}` placeholders, or to
+	// `base_url` when there is none; OAuth connections also request a token from
+	// `token_url`. LDAP connections bind as the service account and read the root
+	// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+	// wrong credentials can lock the account on the target.
+	//
+	// Transform scripts and rules are neither validated nor run.
+	//
+	// The call takes up to `timeout_seconds` of the definition (default 30). It
+	// returns 200 whether the test passes or fails; read `result`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+	TestServerConnection(ctx context.Context, body TestServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteServerConnection Delete a server connection.
 	//
@@ -1228,6 +1442,84 @@ func (c *Client) CreateServerConnectionWithBody(ctx context.Context, contentType
 // Corresponds with POST /v1.0/server_connections (the `CreateServerConnection` operationId).
 func (c *Client) CreateServerConnection(ctx context.Context, body CreateServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateServerConnectionRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TestServerConnectionWithBody Test a server connection definition.
+//
+// Tests a server connection definition against its live target without storing
+// anything. The body is the same as for create. The name is validated but is
+// not looked up, so the definition may or may not exist already.
+//
+// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+// TLS settings) and `auth`. When a check fails, the remaining checks are
+// skipped.
+//
+// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+// target. HTTP connections are probed with one GET request to the first
+// operation (by name) that is a GET without `{variable}` placeholders, or to
+// `base_url` when there is none; OAuth connections also request a token from
+// `token_url`. LDAP connections bind as the service account and read the root
+// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+// wrong credentials can lock the account on the target.
+//
+// Transform scripts and rules are neither validated nor run.
+//
+// The call takes up to `timeout_seconds` of the definition (default 30). It
+// returns 200 whether the test passes or fails; read `result`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+func (c *Client) TestServerConnectionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestServerConnectionRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TestServerConnection Test a server connection definition.
+//
+// Tests a server connection definition against its live target without storing
+// anything. The body is the same as for create. The name is validated but is
+// not looked up, so the definition may or may not exist already.
+//
+// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+// TLS settings) and `auth`. When a check fails, the remaining checks are
+// skipped.
+//
+// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+// target. HTTP connections are probed with one GET request to the first
+// operation (by name) that is a GET without `{variable}` placeholders, or to
+// `base_url` when there is none; OAuth connections also request a token from
+// `token_url`. LDAP connections bind as the service account and read the root
+// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+// wrong credentials can lock the account on the target.
+//
+// Transform scripts and rules are neither validated nor run.
+//
+// The call takes up to `timeout_seconds` of the definition (default 30). It
+// returns 200 whether the test passes or fails; read `result`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+func (c *Client) TestServerConnection(ctx context.Context, body TestServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestServerConnectionRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1858,6 +2150,46 @@ func NewCreateServerConnectionRequestWithBody(server string, contentType string,
 	return req, nil
 }
 
+// NewTestServerConnectionRequest calls the generic TestServerConnection builder with application/json body
+func NewTestServerConnectionRequest(server string, body TestServerConnectionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTestServerConnectionRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewTestServerConnectionRequestWithBody constructs an http.Request for the TestServerConnection method, with any body, and a specified content type
+func NewTestServerConnectionRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1.0/server_connections/test")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewDeleteServerConnectionRequest constructs an http.Request for the DeleteServerConnection method
 func NewDeleteServerConnectionRequest(server string, name ServerConnectionName) (*http.Request, error) {
 	var err error
@@ -2169,6 +2501,64 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1.0/server_connections (the `CreateServerConnection` operationId).
 	CreateServerConnectionWithResponse(ctx context.Context, body CreateServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateServerConnectionResponse, error)
+
+	// TestServerConnectionWithBodyWithResponse Test a server connection definition.
+	//
+	// Tests a server connection definition against its live target without storing
+	// anything. The body is the same as for create. The name is validated but is
+	// not looked up, so the definition may or may not exist already.
+	//
+	// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+	// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+	// TLS settings) and `auth`. When a check fails, the remaining checks are
+	// skipped.
+	//
+	// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+	// target. HTTP connections are probed with one GET request to the first
+	// operation (by name) that is a GET without `{variable}` placeholders, or to
+	// `base_url` when there is none; OAuth connections also request a token from
+	// `token_url`. LDAP connections bind as the service account and read the root
+	// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+	// wrong credentials can lock the account on the target.
+	//
+	// Transform scripts and rules are neither validated nor run.
+	//
+	// The call takes up to `timeout_seconds` of the definition (default 30). It
+	// returns 200 whether the test passes or fails; read `result`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+	TestServerConnectionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TestServerConnectionResponse, error)
+
+	// TestServerConnectionWithResponse Test a server connection definition.
+	//
+	// Tests a server connection definition against its live target without storing
+	// anything. The body is the same as for create. The name is validated but is
+	// not looked up, so the definition may or may not exist already.
+	//
+	// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+	// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+	// TLS settings) and `auth`. When a check fails, the remaining checks are
+	// skipped.
+	//
+	// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+	// target. HTTP connections are probed with one GET request to the first
+	// operation (by name) that is a GET without `{variable}` placeholders, or to
+	// `base_url` when there is none; OAuth connections also request a token from
+	// `token_url`. LDAP connections bind as the service account and read the root
+	// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+	// wrong credentials can lock the account on the target.
+	//
+	// Transform scripts and rules are neither validated nor run.
+	//
+	// The call takes up to `timeout_seconds` of the definition (default 30). It
+	// returns 200 whether the test passes or fails; read `result`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+	TestServerConnectionWithResponse(ctx context.Context, body TestServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*TestServerConnectionResponse, error)
 
 	// DeleteServerConnectionWithResponse Delete a server connection.
 	//
@@ -2986,6 +3376,82 @@ func (r CreateServerConnectionResponse) ContentType() string {
 	return ""
 }
 
+type TestServerConnectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ServerConnectionTestResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON415 the response for an HTTP 415 `application/json` response
+	JSON415 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r TestServerConnectionResponse) GetJSON200() *ServerConnectionTestResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r TestServerConnectionResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r TestServerConnectionResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON415 returns the response for an HTTP 415 `application/json` response
+func (r TestServerConnectionResponse) GetJSON415() *Error {
+	return r.JSON415
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r TestServerConnectionResponse) GetJSON429() *Error {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r TestServerConnectionResponse) GetJSON500() *Error {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r TestServerConnectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r TestServerConnectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TestServerConnectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TestServerConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type DeleteServerConnectionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -3439,6 +3905,76 @@ func (c *ClientWithResponses) CreateServerConnectionWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseCreateServerConnectionResponse(rsp)
+}
+
+// TestServerConnectionWithBodyWithResponse Test a server connection definition.
+//
+// Tests a server connection definition against its live target without storing
+// anything. The body is the same as for create. The name is validated but is
+// not looked up, so the definition may or may not exist already.
+//
+// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+// TLS settings) and `auth`. When a check fails, the remaining checks are
+// skipped.
+//
+// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+// target. HTTP connections are probed with one GET request to the first
+// operation (by name) that is a GET without `{variable}` placeholders, or to
+// `base_url` when there is none; OAuth connections also request a token from
+// `token_url`. LDAP connections bind as the service account and read the root
+// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+// wrong credentials can lock the account on the target.
+//
+// Transform scripts and rules are neither validated nor run.
+//
+// The call takes up to `timeout_seconds` of the definition (default 30). It
+// returns 200 whether the test passes or fails; read `result`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+func (c *ClientWithResponses) TestServerConnectionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TestServerConnectionResponse, error) {
+	rsp, err := c.TestServerConnectionWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestServerConnectionResponse(rsp)
+}
+
+// TestServerConnectionWithResponse Test a server connection definition.
+//
+// Tests a server connection definition against its live target without storing
+// anything. The body is the same as for create. The name is validated but is
+// not looked up, so the definition may or may not exist already.
+//
+// Four checks run in order: `dns`, `transport` (TCP connect to host and port),
+// `tls_handshake` (https and LDAP with use_ssl only, using the connection's own
+// TLS settings) and `auth`. When a check fails, the remaining checks are
+// skipped.
+//
+// **`auth` is a real login attempt.** Credentials are resolved and sent to the
+// target. HTTP connections are probed with one GET request to the first
+// operation (by name) that is a GET without `{variable}` placeholders, or to
+// `base_url` when there is none; OAuth connections also request a token from
+// `token_url`. LDAP connections bind as the service account and read the root
+// DSE. Redirects are not followed and proxies are ignored. Repeated calls with
+// wrong credentials can lock the account on the target.
+//
+// Transform scripts and rules are neither validated nor run.
+//
+// The call takes up to `timeout_seconds` of the definition (default 30). It
+// returns 200 whether the test passes or fails; read `result`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1.0/server_connections/test (the `TestServerConnection` operationId).
+func (c *ClientWithResponses) TestServerConnectionWithResponse(ctx context.Context, body TestServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*TestServerConnectionResponse, error) {
+	rsp, err := c.TestServerConnection(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestServerConnectionResponse(rsp)
 }
 
 // DeleteServerConnectionWithResponse Delete a server connection.
@@ -4131,6 +4667,67 @@ func ParseCreateServerConnectionResponse(rsp *http.Response) (*CreateServerConne
 			headers.Location = &value
 		}
 		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseTestServerConnectionResponse parses an HTTP response from a TestServerConnectionWithResponse call
+func ParseTestServerConnectionResponse(rsp *http.Response) (*TestServerConnectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TestServerConnectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ServerConnectionTestResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON415 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

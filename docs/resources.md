@@ -1,6 +1,6 @@
 # Resources
 
-The resources that [`get`](get.md), [`create`](create.md), [`replace`](replace.md), [`patch`](patch.md) and [`delete`](delete.md) work with.
+The resources that [`get`](get.md), [`create`](create.md), [`replace`](replace.md), [`patch`](patch.md), [`delete`](delete.md) and [`test`](test.md) work with.
 
 The properties of each resource are defined by the API, not by this page. In [`api/openapi.yaml`](../api/openapi.yaml), find the resource's operations by the tag below, and read the request and response schemas they use. For the CLI itself, run `ibm-agentid <verb> --help`, and `ibm-agentid create <resource> --template` for a commented skeleton.
 
@@ -10,7 +10,7 @@ Each resource has a plural name, such as `agents`, and a singular alias, such as
 | :--- | :--- | :--- |
 | `agents` | get, create, replace, patch, delete | `Registry` |
 | `clients` | get, create, replace, delete | `OAuth2` |
-| `server-connections` | get, create, replace, delete | `Platform` |
+| `server-connections` | get, create, replace, delete, test | `Platform` |
 | `oauth-providers` | get, replace | `OAuth2` |
 | `keystores` | get, create, replace, delete | `Platform` |
 | `auth-detail-types` | get, create, replace, delete | `OAuth2` |

@@ -408,7 +408,7 @@
     "other": "more than one {{.Singular}} is named \"{{.Name}}\" ({{.IDs}}); use the ID instead"
   },
   "resource.data_required": {
-    "description": "Error when create, replace or patch has no -d and no --template. Verb is the command name.",
+    "description": "Error when create, replace, patch or test has no -d and no --template. Verb is the command name.",
     "other": "{{.Verb}} needs the data: use -d <file> (or -d - for stdin), or --template to print a skeleton"
   },
   "resource.env_missing": {
@@ -498,5 +498,25 @@
   "source.unreadable": {
     "description": "Error when a file reference names a file that does not exist or cannot be read. Path is the absolute path, Error is the underlying system error.",
     "other": "could not use the file {{.Path}}: {{.Error}}"
+  },
+  "test.failed": {
+    "description": "Error after a test whose result is fail. The details are in the checks printed to stdout.",
+    "other": "the test failed: see the checks in the output"
+  },
+  "test.long": {
+    "description": "Long help text of the test command.",
+    "other": "Test an object against its live target, without storing it. The data is the same as for create.\n\nThe auth check is a real login attempt: the credentials are sent to the target, and repeated calls with wrong credentials can lock the account there. The call takes up to the timeout_seconds of the definition.\n\nThe checks are printed to stdout. The command exits with an error when the test fails."
+  },
+  "test.resource_short": {
+    "description": "Short help text of test for one resource. Resource is the plural resource name.",
+    "other": "Test a definition of the {{.Resource}}"
+  },
+  "test.short": {
+    "description": "Short help text of the test command.",
+    "other": "Test an object against its live target"
+  },
+  "test.warning": {
+    "description": "Warning on stderr before a test runs.",
+    "other": "Note: the auth check is a real login attempt and can lock the account on the target."
   }
 }

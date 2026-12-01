@@ -23,6 +23,7 @@ var (
 	ErrAmbiguousName = errors.New("ambiguous name")
 	ErrNotConfirmed  = errors.New("not confirmed")
 	ErrUnauthorized  = errors.New("unauthorized")
+	ErrTestFailed    = errors.New("test failed")
 )
 
 // Mask replaces a secret in output.
@@ -148,6 +149,7 @@ type Def[T any] struct {
 	Replace func(ctx context.Context, c Conn, id string, v *T) (*T, error)
 	Patch   func(ctx context.Context, c Conn, id string, v *T) (*T, error)
 	Delete  func(ctx context.Context, c Conn, id string) error
+	Test    func(ctx context.Context, c Conn, v *T) (result any, passed bool, err error)
 }
 
 // Object is one resource, ready to print. Value is already masked.
@@ -190,6 +192,7 @@ type Resource struct {
 	Replace func(ctx context.Context, c Conn, id string, p *Payload) (*Object, error)
 	Patch   func(ctx context.Context, c Conn, id string, p *Payload) (*Object, error)
 	Delete  func(ctx context.Context, c Conn, id string) error
+	Test    func(ctx context.Context, c Conn, p *Payload) (result any, passed bool, err error)
 }
 
 // Resource builds the command-facing form of the definition.
@@ -308,6 +311,12 @@ func (d *Def[T]) Resource() *Resource {
 				return nil, err
 			}
 			return object(out), nil
+		}
+	}
+
+	if d.Test != nil {
+		r.Test = func(ctx context.Context, c Conn, p *Payload) (any, bool, error) {
+			return d.Test(ctx, c, p.v.(*T))
 		}
 	}
 
