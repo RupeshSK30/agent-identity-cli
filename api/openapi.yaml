@@ -22,8 +22,8 @@ tags:
   description: OAuth 2.0 / OIDC clients, providers, authorization details, and custom
     tokens.
 - name: Platform
-  description: 'Platform services: Server Connections, Key Stores, and JavaScript
-    Rules.'
+  description: 'Platform services: Server Connections, Key Stores, JavaScript Rules,
+    and the Registry Configuration.'
 paths:
   /v1.0/Agents:
     post:
@@ -2454,6 +2454,172 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1.0/config/registry:
+    get:
+      summary: Get the registry configuration.
+      operationId: getRegistryConfig
+      description: Returns the registry configuration of the tenant. Returns 404 if
+        it was never set.
+      tags:
+      - Platform
+      responses:
+        '200':
+          description: Registry configuration returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryConfig'
+        '403':
+          description: Insufficient permissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The registry configuration has not been set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Create the registry configuration.
+      operationId: createRegistryConfig
+      description: Stores the registry configuration. Fails with 409 if one already
+        exists; use PUT to replace it. The referenced server connection and search
+        must exist.
+      tags:
+      - Platform
+      requestBody:
+        required: true
+        description: Registry configuration.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistryConfig'
+      responses:
+        '201':
+          description: Registry configuration created.
+          headers:
+            Location:
+              description: URI of the registry configuration.
+              schema:
+                type: string
+                example: /v1.0/config/registry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryConfig'
+        '400':
+          description: Invalid request body, or the server connection or search
+            it names is not usable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: A registry configuration already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Content-Type must be application/json.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Create or replace the registry configuration.
+      operationId: replaceRegistryConfig
+      description: Fully replaces the registry configuration, or creates it if none
+        is stored. A section left out of the body is removed.
+      tags:
+      - Platform
+      requestBody:
+        required: true
+        description: Replacement registry configuration.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistryConfig'
+      responses:
+        '200':
+          description: Registry configuration stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryConfig'
+        '400':
+          description: Invalid request body, or the server connection or search
+            it names is not usable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Content-Type must be application/json.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Delete the registry configuration.
+      operationId: deleteRegistryConfig
+      description: Deletes the registry configuration. Agent owners are then no longer
+        validated.
+      tags:
+      - Platform
+      responses:
+        '204':
+          description: Registry configuration deleted.
+        '403':
+          description: Insufficient permissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The registry configuration has not been set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     BearerAuth:
@@ -3949,6 +4115,46 @@ components:
       description: Single custom token type returned by a GET-by-id request.
       allOf:
       - $ref: '#/components/schemas/CustomTokenType'
+    RegistryOwnerValidation:
+      type: object
+      description: Selects the user registry used to validate agent owners. It refers
+        to a server connection by name and to one of that connection's named searches.
+        It holds no secrets.
+      required:
+      - serverConnection
+      - searchType
+      properties:
+        enforcement:
+          type: string
+          description: 'What happens to an owner that cannot be validated. `strict`
+            rejects it; `warn` accepts it and logs it. Defaults to `strict`.'
+          enum:
+          - strict
+          - warn
+          default: strict
+          example: strict
+        serverConnection:
+          type: string
+          description: Name of the server connection that holds the user registry.
+            The connection must exist and be of type `http` or `ldap`.
+          minLength: 1
+          maxLength: 128
+          example: corp-ldap
+        searchType:
+          type: string
+          description: Name of the search, defined on the server connection, that
+            looks up an owner. Its filter (or, for http, its path or query filter)
+            must contain the `{value}` placeholder.
+          minLength: 1
+          maxLength: 128
+          example: user_by_value
+    RegistryConfig:
+      type: object
+      description: The registry configuration document. There is one per tenant.
+        Each top-level property is an independent section.
+      properties:
+        ownerValidation:
+          $ref: '#/components/schemas/RegistryOwnerValidation'
     Error:
       type: object
       required:

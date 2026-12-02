@@ -125,6 +125,24 @@ func (e LDAPSearchTemplateScope) Valid() bool {
 	}
 }
 
+// Defines values for RegistryOwnerValidationEnforcement.
+const (
+	Strict RegistryOwnerValidationEnforcement = "strict"
+	Warn   RegistryOwnerValidationEnforcement = "warn"
+)
+
+// Valid indicates whether the value is a known member of the RegistryOwnerValidationEnforcement enum.
+func (e RegistryOwnerValidationEnforcement) Valid() bool {
+	switch e {
+	case Strict:
+		return true
+	case Warn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RuleClass.
 const (
 	RuleClassAccessPolicy RuleClass = "accesspolicy"
@@ -525,6 +543,35 @@ type LDAPSearchTemplate struct {
 // LDAPSearchTemplateScope defines model for LDAPSearchTemplate.Scope.
 type LDAPSearchTemplateScope string
 
+// RegistryConfig The registry configuration document. There is one per tenant. Each top-level property is an independent section.
+type RegistryConfig struct {
+	// OwnerValidation Selects the user registry used to validate agent owners. It refers to a server connection by name and to one of that connection's named searches. It holds no secrets.
+	OwnerValidation *RegistryOwnerValidation `json:"ownerValidation,omitempty" yaml:"ownerValidation,omitempty"`
+}
+
+// RegistryOwnerValidation Selects the user registry used to validate agent owners. It refers to a server connection by name and to one of that connection's named searches. It holds no secrets.
+type RegistryOwnerValidation struct {
+	// Enforcement What happens to an owner that cannot be validated. `strict` rejects it; `warn` accepts it and logs it. Defaults to `strict`.
+	//
+	// Example: strict
+	Enforcement *RegistryOwnerValidationEnforcement `json:"enforcement,omitempty" yaml:"enforcement,omitempty"`
+
+	// SearchType Name of the search, defined on the server connection, that looks up an owner. Its filter (or, for http, its path or query filter) must contain the `{value}` placeholder.
+	//
+	// Example: user_by_value
+	SearchType string `json:"searchType" yaml:"searchType"`
+
+	// ServerConnection Name of the server connection that holds the user registry. The connection must exist and be of type `http` or `ldap`.
+	//
+	// Example: corp-ldap
+	ServerConnection string `json:"serverConnection" yaml:"serverConnection"`
+}
+
+// RegistryOwnerValidationEnforcement What happens to an owner that cannot be validated. `strict` rejects it; `warn` accepts it and logs it. Defaults to `strict`.
+//
+// Example: strict
+type RegistryOwnerValidationEnforcement string
+
 // Rule Full rule definition as returned by GET /v1.0/rules/{name}.
 type Rule struct {
 	// Class Class of the rule.
@@ -818,6 +865,12 @@ type ListServerConnectionsParams struct {
 	Page *Page `form:"page,omitempty" json:"page,omitempty" yaml:"page,omitempty"`
 }
 
+// CreateRegistryConfigJSONRequestBody defines body for CreateRegistryConfig for application/json ContentType.
+type CreateRegistryConfigJSONRequestBody = RegistryConfig
+
+// ReplaceRegistryConfigJSONRequestBody defines body for ReplaceRegistryConfig for application/json ContentType.
+type ReplaceRegistryConfigJSONRequestBody = RegistryConfig
+
 // CreateKeystoreJSONRequestBody defines body for CreateKeystore for application/json ContentType.
 type CreateKeystoreJSONRequestBody = KeystoreWriteRequest
 
@@ -912,6 +965,56 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// DeleteRegistryConfig Delete the registry configuration.
+	//
+	// Deletes the registry configuration. Agent owners are then no longer validated.
+	//
+	// Corresponds with DELETE /v1.0/config/registry (the `DeleteRegistryConfig` operationId).
+	DeleteRegistryConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRegistryConfig Get the registry configuration.
+	//
+	// Returns the registry configuration of the tenant. Returns 404 if it was never set.
+	//
+	// Corresponds with GET /v1.0/config/registry (the `GetRegistryConfig` operationId).
+	GetRegistryConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateRegistryConfigWithBody Create the registry configuration.
+	//
+	// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+	CreateRegistryConfigWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateRegistryConfig Create the registry configuration.
+	//
+	// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+	CreateRegistryConfig(ctx context.Context, body CreateRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReplaceRegistryConfigWithBody Create or replace the registry configuration.
+	//
+	// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+	ReplaceRegistryConfigWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReplaceRegistryConfig Create or replace the registry configuration.
+	//
+	// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+	ReplaceRegistryConfig(ctx context.Context, body ReplaceRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListKeystores List keystores.
 	//
@@ -1141,6 +1244,116 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /v1.0/server_connections/{name} (the `ReplaceServerConnection` operationId).
 	ReplaceServerConnection(ctx context.Context, name ServerConnectionName, body ReplaceServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// DeleteRegistryConfig Delete the registry configuration.
+//
+// Deletes the registry configuration. Agent owners are then no longer validated.
+//
+// Corresponds with DELETE /v1.0/config/registry (the `DeleteRegistryConfig` operationId).
+func (c *Client) DeleteRegistryConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteRegistryConfigRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRegistryConfig Get the registry configuration.
+//
+// Returns the registry configuration of the tenant. Returns 404 if it was never set.
+//
+// Corresponds with GET /v1.0/config/registry (the `GetRegistryConfig` operationId).
+func (c *Client) GetRegistryConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRegistryConfigRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateRegistryConfigWithBody Create the registry configuration.
+//
+// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+func (c *Client) CreateRegistryConfigWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateRegistryConfigRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateRegistryConfig Create the registry configuration.
+//
+// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+func (c *Client) CreateRegistryConfig(ctx context.Context, body CreateRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateRegistryConfigRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReplaceRegistryConfigWithBody Create or replace the registry configuration.
+//
+// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+func (c *Client) ReplaceRegistryConfigWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceRegistryConfigRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReplaceRegistryConfig Create or replace the registry configuration.
+//
+// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+func (c *Client) ReplaceRegistryConfig(ctx context.Context, body ReplaceRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceRegistryConfigRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // ListKeystores List keystores.
@@ -1600,6 +1813,140 @@ func (c *Client) ReplaceServerConnection(ctx context.Context, name ServerConnect
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewDeleteRegistryConfigRequest constructs an http.Request for the DeleteRegistryConfig method
+func NewDeleteRegistryConfigRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1.0/config/registry")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetRegistryConfigRequest constructs an http.Request for the GetRegistryConfig method
+func NewGetRegistryConfigRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1.0/config/registry")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateRegistryConfigRequest calls the generic CreateRegistryConfig builder with application/json body
+func NewCreateRegistryConfigRequest(server string, body CreateRegistryConfigJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateRegistryConfigRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateRegistryConfigRequestWithBody constructs an http.Request for the CreateRegistryConfig method, with any body, and a specified content type
+func NewCreateRegistryConfigRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1.0/config/registry")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewReplaceRegistryConfigRequest calls the generic ReplaceRegistryConfig builder with application/json body
+func NewReplaceRegistryConfigRequest(server string, body ReplaceRegistryConfigJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReplaceRegistryConfigRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewReplaceRegistryConfigRequestWithBody constructs an http.Request for the ReplaceRegistryConfig method, with any body, and a specified content type
+func NewReplaceRegistryConfigRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1.0/config/registry")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
 }
 
 // NewListKeystoresRequest constructs an http.Request for the ListKeystores method
@@ -2349,6 +2696,60 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// DeleteRegistryConfigWithResponse Delete the registry configuration.
+	//
+	// Deletes the registry configuration. Agent owners are then no longer validated.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1.0/config/registry (the `DeleteRegistryConfig` operationId).
+	DeleteRegistryConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteRegistryConfigResponse, error)
+
+	// GetRegistryConfigWithResponse Get the registry configuration.
+	//
+	// Returns the registry configuration of the tenant. Returns 404 if it was never set.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1.0/config/registry (the `GetRegistryConfig` operationId).
+	GetRegistryConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetRegistryConfigResponse, error)
+
+	// CreateRegistryConfigWithBodyWithResponse Create the registry configuration.
+	//
+	// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+	CreateRegistryConfigWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateRegistryConfigResponse, error)
+
+	// CreateRegistryConfigWithResponse Create the registry configuration.
+	//
+	// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+	CreateRegistryConfigWithResponse(ctx context.Context, body CreateRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateRegistryConfigResponse, error)
+
+	// ReplaceRegistryConfigWithBodyWithResponse Create or replace the registry configuration.
+	//
+	// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+	ReplaceRegistryConfigWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceRegistryConfigResponse, error)
+
+	// ReplaceRegistryConfigWithResponse Create or replace the registry configuration.
+	//
+	// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+	ReplaceRegistryConfigWithResponse(ctx context.Context, body ReplaceRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceRegistryConfigResponse, error)
+
 	// ListKeystoresWithResponse List keystores.
 	//
 	// Returns a paginated list of keystore summaries.
@@ -2595,6 +2996,275 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /v1.0/server_connections/{name} (the `ReplaceServerConnection` operationId).
 	ReplaceServerConnectionWithResponse(ctx context.Context, name ServerConnectionName, body ReplaceServerConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceServerConnectionResponse, error)
+}
+
+type DeleteRegistryConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteRegistryConfigResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteRegistryConfigResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteRegistryConfigResponse) GetJSON500() *Error {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteRegistryConfigResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteRegistryConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteRegistryConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteRegistryConfigResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRegistryConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RegistryConfig
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRegistryConfigResponse) GetJSON200() *RegistryConfig {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetRegistryConfigResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetRegistryConfigResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetRegistryConfigResponse) GetJSON500() *Error {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRegistryConfigResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRegistryConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRegistryConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRegistryConfigResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateRegistryConfigResponse201Headers the declared response headers of an HTTP 201 response for CreateRegistryConfig
+type CreateRegistryConfigResponse201Headers struct {
+	Location *string
+}
+
+type CreateRegistryConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *RegistryConfig
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON415 the response for an HTTP 415 `application/json` response
+	JSON415 *Error
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateRegistryConfigResponse201Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateRegistryConfigResponse) GetJSON201() *RegistryConfig {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateRegistryConfigResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateRegistryConfigResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateRegistryConfigResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON415 returns the response for an HTTP 415 `application/json` response
+func (r CreateRegistryConfigResponse) GetJSON415() *Error {
+	return r.JSON415
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateRegistryConfigResponse) GetJSON500() *Error {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateRegistryConfigResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateRegistryConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateRegistryConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateRegistryConfigResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ReplaceRegistryConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RegistryConfig
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON415 the response for an HTTP 415 `application/json` response
+	JSON415 *Error
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ReplaceRegistryConfigResponse) GetJSON200() *RegistryConfig {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ReplaceRegistryConfigResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ReplaceRegistryConfigResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON415 returns the response for an HTTP 415 `application/json` response
+func (r ReplaceRegistryConfigResponse) GetJSON415() *Error {
+	return r.JSON415
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ReplaceRegistryConfigResponse) GetJSON500() *Error {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ReplaceRegistryConfigResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReplaceRegistryConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReplaceRegistryConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReplaceRegistryConfigResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type ListKeystoresResponse struct {
@@ -3652,6 +4322,96 @@ func (r ReplaceServerConnectionResponse) ContentType() string {
 	return ""
 }
 
+// DeleteRegistryConfigWithResponse Delete the registry configuration.
+//
+// Deletes the registry configuration. Agent owners are then no longer validated.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1.0/config/registry (the `DeleteRegistryConfig` operationId).
+func (c *ClientWithResponses) DeleteRegistryConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteRegistryConfigResponse, error) {
+	rsp, err := c.DeleteRegistryConfig(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteRegistryConfigResponse(rsp)
+}
+
+// GetRegistryConfigWithResponse Get the registry configuration.
+//
+// Returns the registry configuration of the tenant. Returns 404 if it was never set.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1.0/config/registry (the `GetRegistryConfig` operationId).
+func (c *ClientWithResponses) GetRegistryConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetRegistryConfigResponse, error) {
+	rsp, err := c.GetRegistryConfig(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRegistryConfigResponse(rsp)
+}
+
+// CreateRegistryConfigWithBodyWithResponse Create the registry configuration.
+//
+// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+func (c *ClientWithResponses) CreateRegistryConfigWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateRegistryConfigResponse, error) {
+	rsp, err := c.CreateRegistryConfigWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateRegistryConfigResponse(rsp)
+}
+
+// CreateRegistryConfigWithResponse Create the registry configuration.
+//
+// Stores the registry configuration. Fails with 409 if one already exists; use PUT to replace it. The referenced server connection and search must exist.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1.0/config/registry (the `CreateRegistryConfig` operationId).
+func (c *ClientWithResponses) CreateRegistryConfigWithResponse(ctx context.Context, body CreateRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateRegistryConfigResponse, error) {
+	rsp, err := c.CreateRegistryConfig(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateRegistryConfigResponse(rsp)
+}
+
+// ReplaceRegistryConfigWithBodyWithResponse Create or replace the registry configuration.
+//
+// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+func (c *ClientWithResponses) ReplaceRegistryConfigWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceRegistryConfigResponse, error) {
+	rsp, err := c.ReplaceRegistryConfigWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceRegistryConfigResponse(rsp)
+}
+
+// ReplaceRegistryConfigWithResponse Create or replace the registry configuration.
+//
+// Fully replaces the registry configuration, or creates it if none is stored. A section left out of the body is removed.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1.0/config/registry (the `ReplaceRegistryConfig` operationId).
+func (c *ClientWithResponses) ReplaceRegistryConfigWithResponse(ctx context.Context, body ReplaceRegistryConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceRegistryConfigResponse, error) {
+	rsp, err := c.ReplaceRegistryConfig(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceRegistryConfigResponse(rsp)
+}
+
 // ListKeystoresWithResponse List keystores.
 //
 // Returns a paginated list of keystore summaries.
@@ -4035,6 +4795,224 @@ func (c *ClientWithResponses) ReplaceServerConnectionWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseReplaceServerConnectionResponse(rsp)
+}
+
+// ParseDeleteRegistryConfigResponse parses an HTTP response from a DeleteRegistryConfigWithResponse call
+func ParseDeleteRegistryConfigResponse(rsp *http.Response) (*DeleteRegistryConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteRegistryConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetRegistryConfigResponse parses an HTTP response from a GetRegistryConfigWithResponse call
+func ParseGetRegistryConfigResponse(rsp *http.Response) (*GetRegistryConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRegistryConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RegistryConfig
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateRegistryConfigResponse parses an HTTP response from a CreateRegistryConfigWithResponse call
+func ParseCreateRegistryConfigResponse(rsp *http.Response) (*CreateRegistryConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateRegistryConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest RegistryConfig
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON415 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateRegistryConfigResponse201Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseReplaceRegistryConfigResponse parses an HTTP response from a ReplaceRegistryConfigWithResponse call
+func ParseReplaceRegistryConfigResponse(rsp *http.Response) (*ReplaceRegistryConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReplaceRegistryConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RegistryConfig
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON415 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseListKeystoresResponse parses an HTTP response from a ListKeystoresWithResponse call

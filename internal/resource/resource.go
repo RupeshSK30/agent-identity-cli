@@ -35,6 +35,12 @@ func NotFound(singular, target string) error {
 	return i18n.Wrap(ErrNotFound, "resource.not_found", map[string]any{"Singular": singular, "Target": target})
 }
 
+// NotSet is the error for a singleton that the server does not hold yet. A
+// definition returns it when the server answers 404.
+func NotSet(singular string) error {
+	return i18n.Wrap(ErrNotFound, "resource.not_set", map[string]any{"Singular": singular})
+}
+
 // Unauthorized is the error for a token the server rejected. A definition
 // returns it when the server answers 401.
 func Unauthorized() error {
@@ -120,12 +126,14 @@ type Column[T any] struct {
 }
 
 // Def describes one resource over its payload type T, normally a generated
-// model. Get and List are required. A verb whose function is nil is not offered.
+// model. Get is required, and so are List, ID and NameOf unless the resource is
+// a singleton. A verb whose function is nil is not offered.
 type Def[T any] struct {
 	// Name is the plural command name. Singular is used in messages.
-	Name     string
-	Singular string
-	Aliases  []string
+	Name      string
+	Singular  string
+	Aliases   []string
+	Singleton bool
 
 	// Template is the YAML skeleton printed by --template, with a comment per
 	// property.
@@ -179,6 +187,7 @@ type Resource struct {
 	Singular  string
 	Aliases   []string
 	ListFlags ListSupport
+	Singleton bool
 
 	Template func(format string) ([]byte, error)
 	Parse    func(d *input.Data) (*Payload, error)
@@ -197,7 +206,7 @@ type Resource struct {
 
 // Resource builds the command-facing form of the definition.
 func (d *Def[T]) Resource() *Resource {
-	r := &Resource{Name: d.Name, Singular: d.Singular, Aliases: d.Aliases, ListFlags: d.ListFlags}
+	r := &Resource{Name: d.Name, Singular: d.Singular, Aliases: d.Aliases, ListFlags: d.ListFlags, Singleton: d.Singleton}
 
 	r.Template = func(format string) ([]byte, error) { return input.TemplateText(d.Template, format) }
 
@@ -208,7 +217,10 @@ func (d *Def[T]) Resource() *Resource {
 		if err != nil {
 			return nil, err
 		}
-		p := &Payload{v: v, id: d.ID(v)}
+		p := &Payload{v: v}
+		if d.ID != nil {
+			p.id = d.ID(v)
+		}
 		if d.Strip != nil {
 			d.Strip(v)
 		}
@@ -220,7 +232,14 @@ func (d *Def[T]) Resource() *Resource {
 		if d.Mask != nil {
 			d.Mask(v)
 		}
-		return &Object{Value: v, ID: d.ID(v), Name: d.NameOf(v)}
+		o := &Object{Value: v}
+		if d.ID != nil {
+			o.ID = d.ID(v)
+		}
+		if d.NameOf != nil {
+			o.Name = d.NameOf(v)
+		}
+		return o
 	}
 
 	r.Get = func(ctx context.Context, c Conn, id string) (*Object, error) {
@@ -231,42 +250,45 @@ func (d *Def[T]) Resource() *Resource {
 		return object(v), nil
 	}
 
-	r.Find = func(ctx context.Context, c Conn, name string) (string, error) {
-		items, err := d.List(ctx, c, ListQuery{Search: name})
-		if err != nil {
-			return "", err
-		}
-		var ids []string
-		for _, v := range items {
-			if d.NameOf(v) == name {
-				ids = append(ids, d.ID(v))
+	// A singleton has no list, so no name to look up.
+	if d.List != nil {
+		r.Find = func(ctx context.Context, c Conn, name string) (string, error) {
+			items, err := d.List(ctx, c, ListQuery{Search: name})
+			if err != nil {
+				return "", err
 			}
+			var ids []string
+			for _, v := range items {
+				if d.NameOf(v) == name {
+					ids = append(ids, d.ID(v))
+				}
+			}
+			switch len(ids) {
+			case 0:
+				return "", NotFound(d.Singular, name)
+			case 1:
+				return ids[0], nil
+			}
+			return "", i18n.Wrap(ErrAmbiguousName, "resource.ambiguous_name", map[string]any{
+				"Singular": d.Singular, "Name": name, "IDs": strings.Join(ids, ", "),
+			})
 		}
-		switch len(ids) {
-		case 0:
-			return "", NotFound(d.Singular, name)
-		case 1:
-			return ids[0], nil
-		}
-		return "", i18n.Wrap(ErrAmbiguousName, "resource.ambiguous_name", map[string]any{
-			"Singular": d.Singular, "Name": name, "IDs": strings.Join(ids, ", "),
-		})
-	}
 
-	r.List = func(ctx context.Context, c Conn, q ListQuery) (*Listing, error) {
-		items, err := d.List(ctx, c, q)
-		if err != nil {
-			return nil, err
-		}
-		if items == nil {
-			items = []*T{}
-		}
-		for _, v := range items {
-			if d.Mask != nil {
-				d.Mask(v)
+		r.List = func(ctx context.Context, c Conn, q ListQuery) (*Listing, error) {
+			items, err := d.List(ctx, c, q)
+			if err != nil {
+				return nil, err
 			}
+			if items == nil {
+				items = []*T{}
+			}
+			for _, v := range items {
+				if d.Mask != nil {
+					d.Mask(v)
+				}
+			}
+			return &Listing{Items: items, Len: len(items), headers: d.headers(), rows: func() [][]string { return d.rows(items) }}, nil
 		}
-		return &Listing{Items: items, Len: len(items), headers: d.headers(), rows: func() [][]string { return d.rows(items) }}, nil
 	}
 
 	// A payload that names another object is refused, so that a copied file

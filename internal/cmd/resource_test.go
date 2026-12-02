@@ -24,6 +24,7 @@ import (
 	"github.com/ibm-verify/agent-identity-cli/internal/resource/foo"
 	"github.com/ibm-verify/agent-identity-cli/internal/resource/keystores"
 	"github.com/ibm-verify/agent-identity-cli/internal/resource/oauthproviders"
+	"github.com/ibm-verify/agent-identity-cli/internal/resource/registryconfig"
 	"github.com/ibm-verify/agent-identity-cli/internal/resource/rules"
 	"github.com/ibm-verify/agent-identity-cli/internal/resource/serverconnections"
 )
@@ -33,7 +34,7 @@ func init() {
 		return []*resource.Resource{
 			foo.Resource(), agents.Resource(), clients.Resource(), serverconnections.Resource(),
 			oauthproviders.Resource(), keystores.Resource(), authdetailtypes.Resource(),
-			customtokentypes.Resource(), rules.Resource(),
+			customtokentypes.Resource(), rules.Resource(), registryconfig.Resource(),
 		}
 	}
 }
@@ -617,6 +618,167 @@ func TestTestBadInputSendsNothing(t *testing.T) {
 	}
 	if _, _, err := withData(t, testDefinition, "test", "sc", "-o", "table"); !errors.Is(err, input.ErrInvalidInput) {
 		t.Errorf("-o table: %v", err)
+	}
+	if len(*got) != 0 {
+		t.Errorf("no request may be sent: %v", *got)
+	}
+}
+
+const registryConfigBody = `{"ownerValidation":{"enforcement":"strict","serverConnection":"corp-ldap","searchType":"user_by_value"}}`
+
+const registryConfigData = "ownerValidation:\n  serverConnection: corp-ldap\n  searchType: user_by_value\n"
+
+// registry-config is a singleton: get, replace and delete need no ID or --name.
+func TestRegistryConfigNeedsNoTarget(t *testing.T) {
+	got := testServer(t, 200, registryConfigBody)
+
+	out, _, err := run(t, "get", "registry-config", "-o", "json")
+	if err != nil || !strings.Contains(out, `"serverConnection": "corp-ldap"`) {
+		t.Fatalf("get: %q %v", out, err)
+	}
+	if _, errOut, err := withData(t, registryConfigData, "replace", "registry-config"); err != nil || !strings.Contains(errOut, "Replaced registry-config.") {
+		t.Errorf("replace: %q %v", errOut, err)
+	}
+	for i, want := range []string{"GET /v1.0/config/registry ", "PUT /v1.0/config/registry "} {
+		if i >= len(*got) || !strings.HasPrefix((*got)[i], want) {
+			t.Errorf("request %d: %v, want prefix %q", i, *got, want)
+		}
+	}
+}
+
+func TestRegistryConfigCreateAndDelete(t *testing.T) {
+	got := testServer(t, 201, registryConfigBody)
+
+	out, errOut, err := withData(t, registryConfigData, "create", "registry-config")
+	if err != nil || !strings.Contains(out, "corp-ldap") || strings.Contains(out, "Created") ||
+		!strings.Contains(errOut, "Created registry-config.") {
+		t.Errorf("create: out=%q err=%q %v", out, errOut, err)
+	}
+
+	testServer(t, 204, "")
+	out, errOut, err = run(t, "delete", "registry-config", "--yes")
+	if err != nil || out != "" || !strings.Contains(errOut, "Deleted registry-config.") {
+		t.Errorf("delete: out=%q err=%q %v", out, errOut, err)
+	}
+	if len(*got) != 1 || !strings.HasPrefix((*got)[0], "POST /v1.0/config/registry ") {
+		t.Errorf("request: %v", *got)
+	}
+}
+
+func TestRegistryConfigDeleteAsks(t *testing.T) {
+	got := testServer(t, 204, "")
+
+	_, errOut, err := runWithInput(t, "n\n", "delete", "registry-config")
+	if !errors.Is(err, resource.ErrNotConfirmed) || !strings.Contains(errOut, "Delete the registry-config? [y/N]") {
+		t.Errorf("no: %q %v", errOut, err)
+	}
+	if len(*got) != 0 {
+		t.Errorf("nothing may be sent when not confirmed: %v", *got)
+	}
+	if _, errOut, err := runWithInput(t, "y\n", "delete", "registry-config"); err != nil || !strings.Contains(errOut, "Deleted registry-config.") {
+		t.Errorf("yes: %q %v", errOut, err)
+	}
+}
+
+// There is only one, so an ID or --name is refused before anything is sent.
+func TestRegistryConfigRefusesATarget(t *testing.T) {
+	got := testServer(t, 200, registryConfigBody)
+
+	for _, args := range [][]string{
+		{"get", "registry-config", "some-id"},
+		{"delete", "registry-config", "some-id", "--yes"},
+	} {
+		if _, _, err := run(t, args...); !errors.Is(err, input.ErrInvalidInput) {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	if _, _, err := withData(t, registryConfigData, "replace", "registry-config", "some-id"); !errors.Is(err, input.ErrInvalidInput) {
+		t.Errorf("replace with an ID: %v", err)
+	}
+	for _, verb := range []string{"get", "replace", "delete"} {
+		if _, _, err := run(t, verb, "registry-config", "--name", "x"); err == nil {
+			t.Errorf("%s --name must be refused", verb)
+		}
+	}
+	for _, flag := range []string{"--limit", "--page", "--search", "--sort"} {
+		if _, _, err := run(t, "get", "registry-config", flag, "1"); err == nil {
+			t.Errorf("get %s must be refused: a singleton has nothing to list", flag)
+		}
+	}
+	if len(*got) != 0 {
+		t.Errorf("no request may be sent: %v", *got)
+	}
+}
+
+// get never lists, so it prints the object, not a table, even with -o table refused.
+func TestRegistryConfigGetIsNeverAList(t *testing.T) {
+	testServer(t, 200, registryConfigBody)
+
+	out, _, err := run(t, "get", "registry-config")
+	if err != nil || !strings.HasPrefix(out, "ownerValidation:") {
+		t.Errorf("default is yaml: %q %v", out, err)
+	}
+	if _, _, err := run(t, "get", "registry-config", "-o", "table"); !errors.Is(err, input.ErrInvalidInput) {
+		t.Errorf("-o table: %v", err)
+	}
+}
+
+func TestRegistryConfigNotSet(t *testing.T) {
+	testServer(t, 404, `{"error":"not_found","error_description":"registry configuration has not been set"}`)
+
+	if _, _, err := run(t, "get", "registry-config"); !errors.Is(err, resource.ErrNotFound) || !strings.Contains(err.Error(), "has not been set") {
+		t.Errorf("get: %v", err)
+	}
+	if _, _, err := run(t, "delete", "registry-config", "--yes"); !errors.Is(err, resource.ErrNotFound) {
+		t.Errorf("delete: %v", err)
+	}
+}
+
+func TestRegistryConfigServerRefusalIsShownAsReceived(t *testing.T) {
+	testServer(t, 409, `{"error":"already_exists","error_description":"registry configuration already exists; use PUT to replace it"}`)
+
+	_, _, err := withData(t, registryConfigData, "create", "registry-config")
+	if err == nil || !strings.Contains(err.Error(), "use PUT to replace it") {
+		t.Errorf("create: %v", err)
+	}
+}
+
+// Only the verbs the API has are offered, under the name and its aliases.
+func TestRegistryConfigVerbsAndAliases(t *testing.T) {
+	isolate(t)
+	for _, verb := range []string{"get", "create", "replace", "delete"} {
+		for _, name := range []string{"registry-config", "registry_config", "registry"} {
+			if out, _, err := run(t, verb, name, "--help"); err != nil || !strings.Contains(out, "registry-config") {
+				t.Errorf("%s %s --help: %q %v", verb, name, out, err)
+			}
+		}
+	}
+	for _, verb := range []string{"patch", "test"} {
+		if out, _, err := run(t, verb, "--help"); err != nil || strings.Contains(out, "registry-config") {
+			t.Errorf("%s must not offer registry-config: %q %v", verb, out, err)
+		}
+	}
+	out, _, _ := run(t, "get", "registry-config", "--help")
+	if strings.Contains(out, "<id>") || strings.Contains(out, "--name") || strings.Contains(out, "--limit") {
+		t.Errorf("a singleton shows no ID, --name or list flags: %q", out)
+	}
+	for _, verb := range []string{"create", "replace"} {
+		yaml, _, err := run(t, verb, "registry-config", "--template")
+		if err != nil || !strings.Contains(yaml, "ownerValidation:") {
+			t.Errorf("%s --template: %q %v", verb, yaml, err)
+		}
+	}
+}
+
+// Bad data fails before any request is sent.
+func TestRegistryConfigBadDataSendsNothing(t *testing.T) {
+	got := testServer(t, 201, registryConfigBody)
+
+	if _, _, err := run(t, "create", "registry-config"); !errors.Is(err, input.ErrInvalidInput) {
+		t.Errorf("no data: %v", err)
+	}
+	if _, _, err := withData(t, "- a\n", "create", "registry-config"); err == nil {
+		t.Error("a list is not a registry config")
 	}
 	if len(*got) != 0 {
 		t.Errorf("no request may be sent: %v", *got)

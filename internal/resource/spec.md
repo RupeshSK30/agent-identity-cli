@@ -40,6 +40,7 @@ The package does not parse flags or print. The command layer does those. It does
 | `agents` | `agent` |
 | `clients` | `client` |
 | `server-connections` | `server-connection`, `server_connections`, `server_connection` |
+| `registry-config` | `registry_config`, `registry` |
 
 * The same names are used under every verb. Aliases are cobra aliases, so help shows the canonical name.
 * A definition holds: the names and aliases, the payload type, the table columns, the template, the read-only property names, the secret property names, which list flags the API supports, and the SDK functions (get by ID, list, create, replace, patch, delete). There is no get-by-name function: a name is resolved through list (§4). A verb is offered for a resource only if the definition has the function. An unsupported verb is not registered, so `--help` stays truthful.
@@ -85,6 +86,15 @@ The package does not parse flags or print. The command layer does those. It does
 * **Name resolution.** The CLI lists with the name as the search filter (the server's search is a substring match, and names are unique) and requires an exact match. One match is the target. No match is `ErrNotFound`. More than one is `ErrAmbiguousName`, and the message lists the IDs. The CLI never picks one.
 * `replace` and `patch` resolve the target first, then send the payload to that ID.
 * If the payload has an ID that differs from the target, the command fails with `ErrInvalidInput` and sends nothing. This prevents a copied file from overwriting the wrong object. An equal or absent ID is fine. The name is not compared, because `replace` and `patch` can rename.
+
+### Singleton resources
+
+A resource whose definition sets `Singleton` has exactly one object on the server, such as `registry-config`. It has no ID or name, so:
+
+* `replace`, `patch` and `delete` take no target, and `get` never lists. An `<id>` is `ErrInvalidInput`, and `--name` and the list flags are not offered.
+* `ID`, `NameOf` and `List` are not needed in the definition, and the resource has no `Find`. The SDK functions are called with an empty id.
+* The messages have no ID: `Replaced registry-config.`, and the delete prompt is `Delete the registry-config? [y/N]`.
+* A `404` is `ErrNotFound` with "has not been set", through `resource.NotSet`.
 
 ---
 
