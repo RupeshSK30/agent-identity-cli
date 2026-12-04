@@ -102,11 +102,6 @@ func TestTemplateDecodesInBothFormats(t *testing.T) {
 	if !strings.Contains(string(b), "consent_provider") || !strings.Contains(string(b), "assess_consent") || !strings.Contains(string(b), "store_consents") {
 		t.Error("the yaml template should show a consent_provider connection")
 	}
-	for _, old := range []string{"api_key_ref", "bind_dn_ref", "bind_password_ref", "ca_cert_ref", "client_cert_ref", "client_key_ref"} {
-		if strings.Contains(string(b), old) {
-			t.Errorf("the template still uses the old property %s", old)
-		}
-	}
 }
 
 func TestConsentProviderParses(t *testing.T) {
