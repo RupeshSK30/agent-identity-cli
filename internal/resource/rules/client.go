@@ -119,13 +119,13 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*Rule, 
 
 // create registers a new rule and returns it as stored. The server answers
 // with no body, so the rule is read back by the name in Location.
-func create(ctx context.Context, c resource.Conn, v *Rule) (*Rule, error) {
+func create(ctx context.Context, c resource.Conn, v *platform.RuleCreateRequest) (*Rule, error) {
 	client, err := authorize(c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.CreateRuleWithResponse(ctx, platform.RuleCreateRequest{Name: v.Name, Class: v.Class, Source: v.Source})
+	resp, err := client.CreateRuleWithResponse(ctx, *v)
 	if err != nil {
 		return nil, err
 	}
@@ -143,14 +143,15 @@ func create(ctx context.Context, c resource.Conn, v *Rule) (*Rule, error) {
 		}
 	}
 	if name == "" {
-		return v, nil
+		return &Rule{Name: v.Name, Class: v.Class, Source: v.Source}, nil
 	}
 	return get(ctx, c, name)
 }
 
 // replace replaces the class and the source of a rule, and returns it as
-// stored. The name cannot change, so it is not sent.
-func replace(ctx context.Context, c resource.Conn, name string, v *Rule) (*Rule, error) {
+// stored. The name cannot change, so it is not sent: the API has a replace
+// request without it, and only these two properties go into it.
+func replace(ctx context.Context, c resource.Conn, name string, v *platform.RuleCreateRequest) (*Rule, error) {
 	client, err := authorize(c)
 	if err != nil {
 		return nil, err

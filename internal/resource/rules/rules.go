@@ -56,7 +56,7 @@ func timestamp(t *int64) string {
 // needs. The API has no PATCH, so the patch verb is not offered. The name is
 // both the ID and the name.
 func Resource() *resource.Resource {
-	d := &resource.Def[Rule, Rule]{
+	d := &resource.Def[Rule, platform.RuleCreateRequest]{
 		Name:     "rules",
 		Singular: "rule",
 		Aliases:  []string{"rule"},
@@ -70,13 +70,9 @@ func Resource() *resource.Resource {
 		ID:     func(r *Rule) string { return r.Name },
 		NameOf: func(r *Rule) string { return r.Name },
 
-		// The server derives the type and the imports and assigns the
-		// timestamps, so input that carries them (the output of get) is
-		// accepted and they are dropped.
-		Strip: func(r *Rule) {
-			r.Type, r.ImportScriptNames, r.ImportBindingNames = "", nil, nil
-			r.CreatedAt, r.UpdatedAt = nil, nil
-		},
+		// Nothing to strip. The derived properties and the timestamps are not
+		// in the write model, so input that carries them (the output of get)
+		// has them dropped.
 
 		Get:     get,
 		List:    list,
