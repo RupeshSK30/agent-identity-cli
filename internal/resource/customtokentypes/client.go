@@ -24,19 +24,6 @@ func parseError(statusCode int, body []byte, apiErr *oauth2.Error, target string
 	return resource.ParseError(statusCode, body, (*resource.APIError)(apiErr), "custom-token-type", target)
 }
 
-// toWriteRequest converts a CustomTokenType to the create/replace request body.
-// The ID is derived from the name by the server, so it is not sent.
-func toWriteRequest(v *oauth2.CustomTokenType) oauth2.CustomTokenTypeWriteRequest {
-	return oauth2.CustomTokenTypeWriteRequest{
-		Name:                v.Name,
-		Type:                v.Type,
-		Issuer:              v.Issuer,
-		Validate:            v.Validate,
-		IdentityMapping:     v.IdentityMapping,
-		IdentityMappingRule: v.IdentityMappingRule,
-	}
-}
-
 // get retrieves a custom token type by its ID.
 func get(ctx context.Context, c resource.Conn, id string) (*oauth2.CustomTokenType, error) {
 	client, err := authorize(c)
@@ -109,13 +96,13 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*oauth2
 }
 
 // create registers a new custom token type and returns it as stored.
-func create(ctx context.Context, c resource.Conn, v *oauth2.CustomTokenType) (*oauth2.CustomTokenType, error) {
+func create(ctx context.Context, c resource.Conn, v *oauth2.CustomTokenTypeWriteRequest) (*oauth2.CustomTokenType, error) {
 	client, err := authorize(c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.CreateCustomTokenTypeWithResponse(ctx, toWriteRequest(v))
+	resp, err := client.CreateCustomTokenTypeWithResponse(ctx, *v)
 	if err != nil {
 		return nil, err
 	}
@@ -134,18 +121,19 @@ func create(ctx context.Context, c resource.Conn, v *oauth2.CustomTokenType) (*o
 			}
 		}
 	}
-	return v, nil
+	// Created, but the server did not say where: show what was sent.
+	return &oauth2.CustomTokenType{Name: v.Name, Type: v.Type, Issuer: v.Issuer, Validate: v.Validate}, nil
 }
 
 // replace fully replaces a custom token type and returns it as stored. The
 // server requires the name and the type to equal the stored values.
-func replace(ctx context.Context, c resource.Conn, id string, v *oauth2.CustomTokenType) (*oauth2.CustomTokenType, error) {
+func replace(ctx context.Context, c resource.Conn, id string, v *oauth2.CustomTokenTypeWriteRequest) (*oauth2.CustomTokenType, error) {
 	client, err := authorize(c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.ReplaceCustomTokenTypeWithResponse(ctx, id, toWriteRequest(v))
+	resp, err := client.ReplaceCustomTokenTypeWithResponse(ctx, id, *v)
 	if err != nil {
 		return nil, err
 	}

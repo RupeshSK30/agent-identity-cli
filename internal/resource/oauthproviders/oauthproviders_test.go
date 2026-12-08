@@ -58,13 +58,13 @@ func TestTagsMatch(t *testing.T) {
 func TestTemplateDecodesInBothFormats(t *testing.T) {
 	r := Resource()
 
-	var got []*oauth2.OAuthProviderResponse
+	var got []*oauth2.OAuthProviderWriteRequest
 	for _, format := range []string{"yaml", "json"} {
 		b, err := r.Template(format)
 		if err != nil {
 			t.Fatal(err)
 		}
-		v, err := input.Decode[oauth2.OAuthProviderResponse](&input.Data{Bytes: b})
+		v, err := input.Decode[oauth2.OAuthProviderWriteRequest](&input.Data{Bytes: b})
 		if err != nil {
 			t.Fatalf("%s: %v", format, err)
 		}
@@ -76,7 +76,7 @@ func TestTemplateDecodesInBothFormats(t *testing.T) {
 		t.Errorf("yaml and json differ:\n%s\n%s", a, b)
 	}
 	p := got[0]
-	if p.DefinitionName == "" || p.Issuer == "" || p.TokenSettings == nil || p.JwksSigKeystore == nil {
+	if p.DefinitionName == nil || *p.DefinitionName == "" || p.Issuer == "" || p.TokenSettings == nil || p.JwksSigKeystore == nil {
 		t.Errorf("the template should show every kind of property: %+v", p)
 	}
 	b, err := r.Template("yaml")
