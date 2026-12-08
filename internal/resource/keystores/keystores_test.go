@@ -40,7 +40,6 @@ func TestTagsMatch(t *testing.T) {
 		}
 	}
 	for _, typ := range []reflect.Type{
-		reflect.TypeFor[Keystore](),
 		reflect.TypeFor[platform.KeystoreSummary](),
 		reflect.TypeFor[platform.KeystoreWriteRequest](),
 		reflect.TypeFor[platform.KeystoreListResponse](),
@@ -54,13 +53,13 @@ func TestTagsMatch(t *testing.T) {
 func TestTemplateDecodesInBothFormats(t *testing.T) {
 	r := Resource()
 
-	var got []*Keystore
+	var got []*platform.KeystoreWriteRequest
 	for _, format := range []string{"yaml", "json"} {
 		b, err := r.Template(format)
 		if err != nil {
 			t.Fatal(err)
 		}
-		v, err := input.Decode[Keystore](&input.Data{Bytes: b})
+		v, err := input.Decode[platform.KeystoreWriteRequest](&input.Data{Bytes: b})
 		if err != nil {
 			t.Fatalf("%s: %v", format, err)
 		}
@@ -221,8 +220,8 @@ func TestGet(t *testing.T) {
 	if obj.ID != "my-keystore" || obj.Name != "my-keystore" {
 		t.Errorf("object: %+v", obj)
 	}
-	got := obj.Value.(*Keystore)
-	if got.KeystoreType != "p12" || got.KeystoreData != nil || got.KeystorePassword != nil {
+	got := obj.Value.(*platform.KeystoreSummary)
+	if resource.Str(got.KeystoreType) != "p12" {
 		t.Errorf("keystore: %+v", got)
 	}
 	c := (*calls)[0]
@@ -246,8 +245,8 @@ func TestList(t *testing.T) {
 	if l.Len != 2 {
 		t.Fatalf("len: %d", l.Len)
 	}
-	first := l.Items.([]*Keystore)[0]
-	if first.KeystoreName != "first" || first.KeystoreType != "p12" {
+	first := l.Items.([]*platform.KeystoreSummary)[0]
+	if resource.Str(first.KeystoreName) != "first" || resource.Str(first.KeystoreType) != "p12" {
 		t.Errorf("first: %+v", first)
 	}
 	var sb strings.Builder
@@ -292,7 +291,7 @@ func TestListSearch(t *testing.T) {
 	if l.Len != 1 {
 		t.Fatalf("expected 1 match, got %d", l.Len)
 	}
-	if got := l.Items.([]*Keystore)[0]; got.KeystoreName != "wanted" {
+	if got := l.Items.([]*platform.KeystoreSummary)[0]; resource.Str(got.KeystoreName) != "wanted" {
 		t.Errorf("match: %+v", got)
 	}
 	if len(*calls) != 2 {
@@ -374,7 +373,7 @@ func TestReplace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if replaced.ID != "my-keystore" || replaced.Value.(*Keystore).KeystoreType != "pem" {
+	if replaced.ID != "my-keystore" || resource.Str(replaced.Value.(*platform.KeystoreSummary).KeystoreType) != "pem" {
 		t.Errorf("replaced: %+v", replaced)
 	}
 	c := (*calls)[0]
