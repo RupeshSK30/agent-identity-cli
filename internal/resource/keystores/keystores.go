@@ -51,7 +51,7 @@ func timestamp(t *int64) string {
 // Resource returns the definition of keystores, which is all that cmd.NewRoot
 // needs. The API has no PATCH, so the patch verb is not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[Keystore]{
+	d := &resource.Def[Keystore, Keystore]{
 		Name:     "keystores",
 		Singular: "keystore",
 		Aliases:  []string{"keystore", "key-stores", "key-store"},

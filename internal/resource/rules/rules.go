@@ -56,7 +56,7 @@ func timestamp(t *int64) string {
 // needs. The API has no PATCH, so the patch verb is not offered. The name is
 // both the ID and the name.
 func Resource() *resource.Resource {
-	d := &resource.Def[Rule]{
+	d := &resource.Def[Rule, Rule]{
 		Name:     "rules",
 		Singular: "rule",
 		Aliases:  []string{"rule"},

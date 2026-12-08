@@ -49,7 +49,7 @@ validate:
 // The ID is the server-derived base64url of the name; the name is the
 // identifier users know.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.CustomTokenType]{
+	d := &resource.Def[oauth2.CustomTokenType, oauth2.CustomTokenType]{
 		Name:     "custom-token-types",
 		Singular: "custom-token-type",
 		Aliases:  []string{"custom-token-type", "custom_token_types", "custom_token_type"},

@@ -41,7 +41,7 @@ useCustomMapping: false
 // cmd.NewRoot needs. The API has no PATCH, so the patch verb is not offered.
 // The ID is the server-generated base64url of the type; the name is the type.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.AuthDetailType]{
+	d := &resource.Def[oauth2.AuthDetailType, oauth2.AuthDetailType]{
 		Name:     "auth-detail-types",
 		Singular: "auth-detail-type",
 		Aliases:  []string{"auth-detail-type", "auth_detail_types", "auth_detail_type"},

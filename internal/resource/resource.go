@@ -125,39 +125,41 @@ type Column[T any] struct {
 	Value  func(*T) string
 }
 
-// Def describes one resource over its payload type T, normally a generated
-// model. Get is required, and so are List, ID and NameOf unless the resource is
-// a singleton. A verb whose function is nil is not offered.
-type Def[T any] struct {
+// Def describes one resource over two models, normally generated: R is the
+// read model that the server returns, and W is the write model that it
+// accepts. They are the same type when the two do not differ. Get is required,
+// and so are List, ID and NameOf unless the resource is a singleton. A verb
+// whose function is nil is not offered.
+type Def[R, W any] struct {
 	// Name is the plural command name. Singular is used in messages.
 	Name      string
 	Singular  string
 	Aliases   []string
 	Singleton bool
 
-	// Template is the YAML skeleton printed by --template, with a comment per
-	// property.
+	// Template is the YAML skeleton of W printed by --template, with a comment
+	// per property.
 	Template string
-	Columns  []Column[T]
+	Columns  []Column[R]
 
 	ListFlags ListSupport
 
-	// ID and NameOf read the identifier and the unique name.
-	ID     func(*T) string
-	NameOf func(*T) string
+	// ID and NameOf read the identifier and the unique name from R.
+	ID     func(*R) string
+	NameOf func(*R) string
 
-	// Strip clears the read-only properties, so that the output of get can be
-	// sent back. Mask hides secrets in output. Either may be nil.
-	Strip func(*T)
-	Mask  func(*T)
+	// Strip clears what must not be sent from the input, such as a secret
+	// that get showed masked. Mask hides secrets in output. Either may be nil.
+	Strip func(*W)
+	Mask  func(*R)
 
-	Get     func(ctx context.Context, c Conn, id string) (*T, error)
-	List    func(ctx context.Context, c Conn, q ListQuery) ([]*T, error)
-	Create  func(ctx context.Context, c Conn, v *T) (*T, error)
-	Replace func(ctx context.Context, c Conn, id string, v *T) (*T, error)
-	Patch   func(ctx context.Context, c Conn, id string, v *T) (*T, error)
+	Get     func(ctx context.Context, c Conn, id string) (*R, error)
+	List    func(ctx context.Context, c Conn, q ListQuery) ([]*R, error)
+	Create  func(ctx context.Context, c Conn, v *W) (*R, error)
+	Replace func(ctx context.Context, c Conn, id string, v *W) (*R, error)
+	Patch   func(ctx context.Context, c Conn, id string, v *W) (*R, error)
 	Delete  func(ctx context.Context, c Conn, id string) error
-	Test    func(ctx context.Context, c Conn, v *T) (result any, passed bool, err error)
+	Test    func(ctx context.Context, c Conn, v *W) (result any, passed bool, err error)
 }
 
 // Object is one resource, ready to print. Value is already masked.
@@ -170,13 +172,13 @@ type Object struct {
 // Payload is parsed -d data, ready to send. It is made by Resource.Parse,
 // which needs no connection, so bad data fails before any token is fetched.
 type Payload struct {
-	v     any // *T
+	v     any // *W
 	id    string
 	empty bool
 }
 
-// Empty reports whether nothing is left after the read-only properties are
-// dropped.
+// Empty reports whether nothing is left of the write model after the
+// read-only properties are dropped.
 func (p *Payload) Empty() bool { return p.empty }
 
 // Resource is a Def with the payload type hidden, which is what the commands
@@ -205,21 +207,26 @@ type Resource struct {
 }
 
 // Resource builds the command-facing form of the definition.
-func (d *Def[T]) Resource() *Resource {
+func (d *Def[R, W]) Resource() *Resource {
 	r := &Resource{Name: d.Name, Singular: d.Singular, Aliases: d.Aliases, ListFlags: d.ListFlags, Singleton: d.Singleton}
 
 	r.Template = func(format string) ([]byte, error) { return input.TemplateText(d.Template, format) }
 
-	// Parse reads the payload. Read-only properties are dropped, so the output
-	// of get can be sent back, but the ID is remembered to check the target.
+	// Parse reads the payload into W. Read-only properties are not in W, so
+	// they are dropped and the output of get can be sent back. The data is
+	// also read into R, only to remember the ID for checking the target.
 	r.Parse = func(data *input.Data) (*Payload, error) {
-		v, err := input.Decode[T](data)
+		v, err := input.Decode[W](data)
 		if err != nil {
 			return nil, err
 		}
 		p := &Payload{v: v}
 		if d.ID != nil {
-			p.id = d.ID(v)
+			read, err := input.Decode[R](data)
+			if err != nil {
+				return nil, err
+			}
+			p.id = d.ID(read)
 		}
 		if d.Strip != nil {
 			d.Strip(v)
@@ -228,7 +235,7 @@ func (d *Def[T]) Resource() *Resource {
 		return p, nil
 	}
 
-	object := func(v *T) *Object {
+	object := func(v *R) *Object {
 		if d.Mask != nil {
 			d.Mask(v)
 		}
@@ -280,7 +287,7 @@ func (d *Def[T]) Resource() *Resource {
 				return nil, err
 			}
 			if items == nil {
-				items = []*T{}
+				items = []*R{}
 			}
 			for _, v := range items {
 				if d.Mask != nil {
@@ -302,7 +309,7 @@ func (d *Def[T]) Resource() *Resource {
 
 	if d.Create != nil {
 		r.Create = func(ctx context.Context, c Conn, p *Payload) (*Object, error) {
-			out, err := d.Create(ctx, c, p.v.(*T))
+			out, err := d.Create(ctx, c, p.v.(*W))
 			if err != nil {
 				return nil, err
 			}
@@ -315,7 +322,7 @@ func (d *Def[T]) Resource() *Resource {
 			if err := sameID(p, id); err != nil {
 				return nil, err
 			}
-			out, err := d.Replace(ctx, c, id, p.v.(*T))
+			out, err := d.Replace(ctx, c, id, p.v.(*W))
 			if err != nil {
 				return nil, err
 			}
@@ -328,7 +335,7 @@ func (d *Def[T]) Resource() *Resource {
 			if err := sameID(p, id); err != nil {
 				return nil, err
 			}
-			out, err := d.Patch(ctx, c, id, p.v.(*T))
+			out, err := d.Patch(ctx, c, id, p.v.(*W))
 			if err != nil {
 				return nil, err
 			}
@@ -338,7 +345,7 @@ func (d *Def[T]) Resource() *Resource {
 
 	if d.Test != nil {
 		r.Test = func(ctx context.Context, c Conn, p *Payload) (any, bool, error) {
-			return d.Test(ctx, c, p.v.(*T))
+			return d.Test(ctx, c, p.v.(*W))
 		}
 	}
 
@@ -346,7 +353,7 @@ func (d *Def[T]) Resource() *Resource {
 	return r
 }
 
-func (d *Def[T]) headers() []string {
+func (d *Def[R, W]) headers() []string {
 	h := []string{"ID", "NAME"}
 	for _, c := range d.Columns {
 		h = append(h, c.Header)
@@ -354,7 +361,7 @@ func (d *Def[T]) headers() []string {
 	return h
 }
 
-func (d *Def[T]) rows(items []*T) [][]string {
+func (d *Def[R, W]) rows(items []*R) [][]string {
 	rows := make([][]string, 0, len(items))
 	for _, v := range items {
 		row := []string{cell(d.ID(v)), cell(d.NameOf(v))}

@@ -112,7 +112,7 @@ func secrets(s *platform.ServerConnection) []**string {
 // Resource returns the definition of server connections, which is all that
 // cmd.NewRoot needs. The API has no PATCH, so the patch verb is not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[platform.ServerConnection]{
+	d := &resource.Def[platform.ServerConnection, platform.ServerConnection]{
 		Name:     "server-connections",
 		Singular: "server-connection",
 		Aliases:  []string{"server-connection", "server_connections", "server_connection", "sc"},

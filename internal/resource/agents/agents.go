@@ -30,7 +30,7 @@ owners:
 // Resource returns the definition of agents, which is all that cmd.NewRoot
 // needs.
 func Resource() *resource.Resource {
-	d := &resource.Def[registry.Agent]{
+	d := &resource.Def[registry.Agent, registry.Agent]{
 		Name:     "agents",
 		Singular: "agent",
 		Aliases:  []string{"agent"},

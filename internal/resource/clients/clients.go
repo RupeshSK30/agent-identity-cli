@@ -38,7 +38,7 @@ func strs[S ~string](p *[]S) string {
 // Resource returns the definition of clients, which is all that cmd.NewRoot
 // needs. The API has no PATCH, so the patch verb is not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.Client]{
+	d := &resource.Def[oauth2.Client, oauth2.Client]{
 		Name:     "clients",
 		Singular: "client",
 		Aliases:  []string{"client"},

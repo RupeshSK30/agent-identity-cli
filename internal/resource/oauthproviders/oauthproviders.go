@@ -30,7 +30,7 @@ token_settings:
 // needs. There is one provider for now, so create and delete are not offered.
 // The API has no PATCH, so the patch verb is not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.OAuthProviderResponse]{
+	d := &resource.Def[oauth2.OAuthProviderResponse, oauth2.OAuthProviderResponse]{
 		Name:     "oauth-providers",
 		Singular: "oauth-provider",
 		Aliases:  []string{"oauth-provider", "oauth_providers", "oauth_provider"},

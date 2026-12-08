@@ -20,7 +20,7 @@ func ptr(s string) *string { return &s }
 
 // fake is a definition whose list returns whatever the test sets.
 func fake(items ...*thing) *Resource {
-	d := &Def[thing]{
+	d := &Def[thing, thing]{
 		Name: "things", Singular: "thing",
 		Template: "name: x\n",
 		ID:       func(v *thing) string { return Str(v.ID) },
@@ -135,7 +135,7 @@ func TestParseError(t *testing.T) {
 // A singleton has no ID, name or list, so the definition needs none of them,
 // and the resource offers neither list nor find.
 func TestSingletonNeedsNoIDNameOrList(t *testing.T) {
-	d := &Def[thing]{
+	d := &Def[thing, thing]{
 		Name: "things", Singular: "thing", Singleton: true,
 		Template: "name: x\n",
 		Get:      func(context.Context, Conn, string) (*thing, error) { return &thing{Name: ptr("only")}, nil },
@@ -170,5 +170,78 @@ func TestNotSetIsNotFound(t *testing.T) {
 	err := NotSet("thing")
 	if !errors.Is(err, ErrNotFound) || err.Error() != "the thing has not been set" {
 		t.Errorf("err: %v", err)
+	}
+}
+
+// gadget is a read model with properties that the write model lacks.
+type gadget struct {
+	ID      *string `json:"id,omitempty" yaml:"id,omitempty"`
+	Name    *string `json:"name,omitempty" yaml:"name,omitempty"`
+	Created *string `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+}
+
+// gadgetWrite has no id and no created_at, and one property that is never read.
+type gadgetWrite struct {
+	Name   *string `json:"name,omitempty" yaml:"name,omitempty"`
+	Secret *string `json:"secret,omitempty" yaml:"secret,omitempty"`
+}
+
+func gadgets(sent **gadgetWrite) *Resource {
+	d := &Def[gadget, gadgetWrite]{
+		Name: "gadgets", Singular: "gadget",
+		Template: "name: x\n",
+		ID:       func(v *gadget) string { return Str(v.ID) },
+		NameOf:   func(v *gadget) string { return Str(v.Name) },
+		Get:      func(context.Context, Conn, string) (*gadget, error) { return &gadget{}, nil },
+		Replace: func(_ context.Context, _ Conn, _ string, v *gadgetWrite) (*gadget, error) {
+			*sent = v
+			return &gadget{ID: ptr("1"), Name: v.Name}, nil
+		},
+	}
+	return d.Resource()
+}
+
+func TestParseDecodesIntoTheWriteModel(t *testing.T) {
+	var sent *gadgetWrite
+	r := gadgets(&sent)
+	p, err := r.Parse(&input.Data{Bytes: []byte("id: 1\ncreated_at: now\nname: n\nsecret: s\n")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Replace(t.Context(), Conn{}, "1", p); err != nil {
+		t.Fatal(err)
+	}
+	if sent == nil || Str(sent.Name) != "n" || Str(sent.Secret) != "s" {
+		t.Errorf("the write model should carry name and secret: %+v", sent)
+	}
+}
+
+func TestEmptyIsComputedOnTheWriteModel(t *testing.T) {
+	var sent *gadgetWrite
+	r := gadgets(&sent)
+	p, err := r.Parse(&input.Data{Bytes: []byte("id: 1\ncreated_at: now\n")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Empty() {
+		t.Error("read-only properties only: nothing is left to send")
+	}
+}
+
+func TestIDCheckWorksWhenTheWriteModelHasNoID(t *testing.T) {
+	var sent *gadgetWrite
+	r := gadgets(&sent)
+	p, err := r.Parse(&input.Data{Bytes: []byte("id: other\nname: n\n")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Replace(t.Context(), Conn{}, "1", p); !errors.Is(err, input.ErrInvalidInput) {
+		t.Errorf("a payload naming another object must be refused: %v", err)
+	}
+	if sent != nil {
+		t.Error("nothing may be sent")
+	}
+	if _, err := r.Replace(t.Context(), Conn{}, "other", p); err != nil {
+		t.Errorf("the same id is accepted: %v", err)
 	}
 }
