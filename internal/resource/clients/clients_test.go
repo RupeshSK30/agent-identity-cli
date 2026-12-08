@@ -66,13 +66,13 @@ func TestTagsMatch(t *testing.T) {
 func TestTemplateDecodesInBothFormats(t *testing.T) {
 	r := Resource()
 
-	var got []*oauth2.Client
+	var got []*oauth2.ClientWriteRequest
 	for _, format := range []string{"yaml", "json"} {
 		b, err := r.Template(format)
 		if err != nil {
 			t.Fatal(err)
 		}
-		v, err := input.Decode[oauth2.Client](&input.Data{Bytes: b})
+		v, err := input.Decode[oauth2.ClientWriteRequest](&input.Data{Bytes: b})
 		if err != nil {
 			t.Fatalf("%s: %v", format, err)
 		}
@@ -106,6 +106,22 @@ func TestTemplateDecodesInBothFormats(t *testing.T) {
 	}
 	if !strings.Contains(string(b), "# ") {
 		t.Error("the yaml template should explain each property")
+	}
+}
+
+// client_secret is write-only: it is commented in the template, and when a
+// user enables it, it reaches the server.
+func TestTemplateShowsClientSecretAsComment(t *testing.T) {
+	b, err := Resource().Template("yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "\n# client_secret: ") {
+		t.Errorf("the template should show client_secret as a comment:\n%s", b)
+	}
+	v, err := input.Decode[oauth2.ClientWriteRequest](&input.Data{Bytes: b})
+	if err != nil || v.ClientSecret != nil {
+		t.Errorf("the commented line must not set the secret: %v %v", v.ClientSecret, err)
 	}
 }
 
@@ -176,7 +192,8 @@ func parse(t *testing.T, r *resource.Resource, text string) *resource.Payload {
 	return p
 }
 
-// What get prints is accepted as input: the read-only properties are dropped.
+// What get prints is accepted as input: the read-only properties are not in
+// the write model, so they are dropped.
 // The check is on what reaches the server.
 func TestStrip(t *testing.T) {
 	r := Resource()
@@ -219,6 +236,41 @@ tags: [x]
 	only := parse(t, r, "client_id_issued_at: 1700000000\nclient_secret_expires_at: 0\ndefinition_name: default\ncreated_at: 1700000000000\n")
 	if !only.Empty() {
 		t.Error("read-only properties only should be empty")
+	}
+}
+
+// A client_secret in the input is sent on create and on replace.
+func TestClientSecretIsSent(t *testing.T) {
+	r := Resource()
+	conn, calls := mock(t, func(c call) (int, http.Header, string) {
+		if c.Method == http.MethodPost {
+			return http.StatusCreated, http.Header{"Location": []string{"/v1.0/oauth_clients/c-1"}}, ""
+		}
+		return http.StatusOK, nil, clientJSON
+	})
+
+	if _, err := r.Create(t.Context(), conn, parse(t, r, "client_name: alpha\nclient_secret: s3cret\n")); err != nil {
+		t.Fatal(err)
+	}
+	if got := (*calls)[0].Body["client_secret"]; got != "s3cret" {
+		t.Errorf("create must send client_secret: %v", (*calls)[0].Body)
+	}
+
+	n := len(*calls)
+	if _, err := r.Replace(t.Context(), conn, "c-1", parse(t, r, "client_id: c-1\nclient_name: alpha\nclient_secret: s3cret\n")); err != nil {
+		t.Fatal(err)
+	}
+	if got := (*calls)[n].Body["client_secret"]; got != "s3cret" {
+		t.Errorf("replace must send client_secret: %v", (*calls)[n].Body)
+	}
+
+	// The output of get has no secret, so replace sends none and keeps the stored one.
+	n = len(*calls)
+	if _, err := r.Replace(t.Context(), conn, "c-1", parse(t, r, clientJSON)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := (*calls)[n].Body["client_secret"]; ok {
+		t.Errorf("no secret in the input, none may be sent: %v", (*calls)[n].Body)
 	}
 }
 

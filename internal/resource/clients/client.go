@@ -2,7 +2,6 @@ package clients
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/url"
 	"path"
@@ -23,18 +22,6 @@ func authorize(ctx context.Context, c resource.Conn) (*oauth2.ClientWithResponse
 // parseError translates a failed response to a CLI resource error.
 func parseError(statusCode int, body []byte, apiErr *oauth2.Error, target string) error {
 	return resource.ParseError(statusCode, body, (*resource.APIError)(apiErr), "client", target)
-}
-
-// toWriteRequest converts a Client to the create/replace request body. The two
-// types share JSON field names, and read-only fields are dropped by the decode.
-func toWriteRequest(v *oauth2.Client) (oauth2.ClientWriteRequest, error) {
-	var req oauth2.ClientWriteRequest
-	b, err := json.Marshal(v)
-	if err != nil {
-		return req, err
-	}
-	err = json.Unmarshal(b, &req)
-	return req, err
 }
 
 // get retrieves a client by ID.
@@ -107,17 +94,13 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*oauth2
 }
 
 // create registers a new client and returns it as stored by the server.
-func create(ctx context.Context, c resource.Conn, v *oauth2.Client) (*oauth2.Client, error) {
+func create(ctx context.Context, c resource.Conn, v *oauth2.ClientWriteRequest) (*oauth2.Client, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
-	req, err := toWriteRequest(v)
-	if err != nil {
-		return nil, err
-	}
 
-	resp, err := client.CreateClientWithResponse(ctx, req)
+	resp, err := client.CreateClientWithResponse(ctx, *v)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +121,8 @@ func create(ctx context.Context, c resource.Conn, v *oauth2.Client) (*oauth2.Cli
 	}
 	if id == "" || id == "." || id == "/" {
 		if v.ClientId == nil || *v.ClientId == "" {
-			return v, nil
+			// Created, but the server did not say where: show what was sent.
+			return &oauth2.Client{ClientName: v.ClientName}, nil
 		}
 		id = *v.ClientId
 	}
@@ -146,17 +130,13 @@ func create(ctx context.Context, c resource.Conn, v *oauth2.Client) (*oauth2.Cli
 }
 
 // replace fully replaces a client definition and returns it as stored.
-func replace(ctx context.Context, c resource.Conn, id string, v *oauth2.Client) (*oauth2.Client, error) {
+func replace(ctx context.Context, c resource.Conn, id string, v *oauth2.ClientWriteRequest) (*oauth2.Client, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
-	req, err := toWriteRequest(v)
-	if err != nil {
-		return nil, err
-	}
 
-	resp, err := client.ReplaceClientWithResponse(ctx, id, req)
+	resp, err := client.ReplaceClientWithResponse(ctx, id, *v)
 	if err != nil {
 		return nil, err
 	}

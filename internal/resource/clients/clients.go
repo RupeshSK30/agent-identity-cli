@@ -19,6 +19,9 @@ grant_types:
 token_endpoint_auth_method: client_secret_basic
 # Scopes the client may request, as a space-delimited string.
 scope: openid profile
+# Secret of the client. Write-only: the server never returns it. Generated if
+# omitted on create, and kept on replace.
+# client_secret: change-me
 # Free-form labels for grouping and filtering.
 tags: [production]
 `
@@ -38,7 +41,7 @@ func strs[S ~string](p *[]S) string {
 // Resource returns the definition of clients, which is all that cmd.NewRoot
 // needs. The API has no PATCH, so the patch verb is not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.Client, oauth2.Client]{
+	d := &resource.Def[oauth2.Client, oauth2.ClientWriteRequest]{
 		Name:     "clients",
 		Singular: "client",
 		Aliases:  []string{"client"},
@@ -54,13 +57,10 @@ func Resource() *resource.Resource {
 		ID:     func(c *oauth2.Client) string { return resource.Str(c.ClientId) },
 		NameOf: func(c *oauth2.Client) string { return resource.Str(c.ClientName) },
 
-		// The server assigns these, so input that carries them (the output of
-		// get) is accepted and they are dropped. Client has no client_secret
-		// property, so there is nothing to mask.
-		Strip: func(c *oauth2.Client) {
-			c.ClientIdIssuedAt, c.ClientSecretExpiresAt = nil, nil
-			c.DefinitionName, c.CreatedAt = nil, nil
-		},
+		// There is nothing to strip or mask. The server-assigned properties are
+		// not in the write model, so input that carries them (the output of
+		// get) is accepted and they are dropped when it is read. The read model
+		// has no client_secret.
 
 		Get:     get,
 		List:    list,
