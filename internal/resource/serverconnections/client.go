@@ -26,17 +26,6 @@ func parseError(statusCode int, body []byte, apiErr *platform.Error, target stri
 	return resource.ParseError(statusCode, body, (*resource.APIError)(apiErr), "server-connection", target)
 }
 
-// toWriteRequest converts a ServerConnection to the create/replace request body,
-// dropping the read-only timestamps.
-func toWriteRequest(v *platform.ServerConnection) platform.ServerConnectionWriteRequest {
-	return platform.ServerConnectionWriteRequest{
-		Http: v.Http,
-		Ldap: v.Ldap,
-		Name: v.Name,
-		Type: v.Type,
-	}
-}
-
 // get retrieves a server connection by name.
 func get(ctx context.Context, c resource.Conn, name string) (*platform.ServerConnection, error) {
 	client, err := authorize(ctx, c)
@@ -113,13 +102,13 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*platfo
 }
 
 // create registers a new server connection and returns it as stored by the server.
-func create(ctx context.Context, c resource.Conn, v *platform.ServerConnection) (*platform.ServerConnection, error) {
+func create(ctx context.Context, c resource.Conn, v *platform.ServerConnectionWriteRequest) (*platform.ServerConnection, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.CreateServerConnectionWithResponse(ctx, toWriteRequest(v))
+	resp, err := client.CreateServerConnectionWithResponse(ctx, *v)
 	if err != nil {
 		return nil, err
 	}
@@ -140,19 +129,19 @@ func create(ctx context.Context, c resource.Conn, v *platform.ServerConnection) 
 		}
 	}
 	if name == "" {
-		return v, nil
+		return &platform.ServerConnection{Name: v.Name, Type: v.Type, Http: v.Http, Ldap: v.Ldap}, nil
 	}
 	return get(ctx, c, name)
 }
 
 // replace fully replaces a server connection definition and returns it as stored.
-func replace(ctx context.Context, c resource.Conn, name string, v *platform.ServerConnection) (*platform.ServerConnection, error) {
+func replace(ctx context.Context, c resource.Conn, name string, v *platform.ServerConnectionWriteRequest) (*platform.ServerConnection, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.ReplaceServerConnectionWithResponse(ctx, name, toWriteRequest(v))
+	resp, err := client.ReplaceServerConnectionWithResponse(ctx, name, *v)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +162,7 @@ const (
 )
 
 // testTimeout returns the definition's timeout, or the server default, plus a margin.
-func testTimeout(v *platform.ServerConnection) time.Duration {
+func testTimeout(v *platform.ServerConnectionWriteRequest) time.Duration {
 	secs := defaultTestSeconds
 	switch {
 	case v.Http != nil && v.Http.TimeoutSeconds != nil:
@@ -185,7 +174,7 @@ func testTimeout(v *platform.ServerConnection) time.Duration {
 }
 
 // test runs the definition against its live target without storing it and reports whether it passed.
-func test(ctx context.Context, c resource.Conn, v *platform.ServerConnection) (any, bool, error) {
+func test(ctx context.Context, c resource.Conn, v *platform.ServerConnectionWriteRequest) (any, bool, error) {
 	if c.HTTP != nil {
 		hc := *c.HTTP
 		hc.Timeout = max(hc.Timeout, testTimeout(v))
@@ -195,7 +184,7 @@ func test(ctx context.Context, c resource.Conn, v *platform.ServerConnection) (a
 	if err != nil {
 		return nil, false, err
 	}
-	resp, err := client.TestServerConnectionWithResponse(ctx, toWriteRequest(v))
+	resp, err := client.TestServerConnectionWithResponse(ctx, *v)
 	if err != nil {
 		return nil, false, err
 	}
