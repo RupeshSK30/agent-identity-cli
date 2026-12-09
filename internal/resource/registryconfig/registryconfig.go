@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package registryconfig is the registry-config resource: the one configuration
 // document of the Agent Registry, at /v1.0/config/registry. Today it selects the
 // user registry that agent owners are validated against.

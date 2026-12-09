@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package logging configures the CLI's diagnostic logging on top of log/slog.
 //
 // Logging is on by default at info level, to a rotated file in the CLI state

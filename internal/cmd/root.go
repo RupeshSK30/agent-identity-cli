@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package cmd defines the ibm-agentid commands. Each command is a function
 // that returns a cobra command; flags are read into plain structs and the work
 // is done by ordinary functions.

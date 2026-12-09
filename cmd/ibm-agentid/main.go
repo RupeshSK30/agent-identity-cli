@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Command ibm-agentid is the command-line client for IBM Agent Identity.
 package main
 

@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package oauth gets access tokens for a context: it reuses the cache,
 // refreshes silently, mints tokens for non-interactive grants, and runs the
 // interactive authorization code + PKCE login with a loopback redirect. The

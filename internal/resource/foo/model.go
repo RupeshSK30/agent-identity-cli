@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package foo is a stand-in resource. It shows how to add one: a model, the
 // calls to the server, and a definition. The "server" is a JSON file in the
 // state directory, so every verb can be tried without a real service. Remove
