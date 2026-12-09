@@ -100,7 +100,6 @@ func replace(ctx context.Context, c resource.Conn, name string, v *oauth2.OAuthP
 		return nil, err
 	}
 
-	// The target names the provider, whatever the data says.
 	req := *v
 	req.DefinitionName = &name
 	resp, err := client.ReplaceOAuthProviderWithResponse(ctx, name, req)

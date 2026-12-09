@@ -70,10 +70,6 @@ func Resource() *resource.Resource {
 		ID:     func(r *Rule) string { return r.Name },
 		NameOf: func(r *Rule) string { return r.Name },
 
-		// Nothing to strip. The derived properties and the timestamps are not
-		// in the write model, so input that carries them (the output of get)
-		// has them dropped.
-
 		Get:     get,
 		List:    list,
 		Create:  create,

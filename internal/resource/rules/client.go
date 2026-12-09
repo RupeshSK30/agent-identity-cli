@@ -149,8 +149,7 @@ func create(ctx context.Context, c resource.Conn, v *platform.RuleCreateRequest)
 }
 
 // replace replaces the class and the source of a rule, and returns it as
-// stored. The name cannot change, so it is not sent: the API has a replace
-// request without it, and only these two properties go into it.
+// stored. The name cannot change, so it is not sent.
 func replace(ctx context.Context, c resource.Conn, name string, v *platform.RuleCreateRequest) (*Rule, error) {
 	client, err := authorize(c)
 	if err != nil {

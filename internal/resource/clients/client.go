@@ -121,7 +121,6 @@ func create(ctx context.Context, c resource.Conn, v *oauth2.ClientWriteRequest) 
 	}
 	if id == "" || id == "." || id == "/" {
 		if v.ClientId == nil || *v.ClientId == "" {
-			// Created, but the server did not say where: show what was sent.
 			return &oauth2.Client{ClientName: v.ClientName}, nil
 		}
 		id = *v.ClientId

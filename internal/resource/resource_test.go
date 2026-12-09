@@ -173,14 +173,12 @@ func TestNotSetIsNotFound(t *testing.T) {
 	}
 }
 
-// gadget is a read model with properties that the write model lacks.
 type gadget struct {
 	ID      *string `json:"id,omitempty" yaml:"id,omitempty"`
 	Name    *string `json:"name,omitempty" yaml:"name,omitempty"`
 	Created *string `json:"created_at,omitempty" yaml:"created_at,omitempty"`
 }
 
-// gadgetWrite has no id and no created_at, and one property that is never read.
 type gadgetWrite struct {
 	Name   *string `json:"name,omitempty" yaml:"name,omitempty"`
 	Secret *string `json:"secret,omitempty" yaml:"secret,omitempty"`

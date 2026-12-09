@@ -125,11 +125,10 @@ type Column[T any] struct {
 	Value  func(*T) string
 }
 
-// Def describes one resource over two models, normally generated: R is the
-// read model that the server returns, and W is the write model that it
-// accepts. They are the same type when the two do not differ. Get is required,
-// and so are List, ID and NameOf unless the resource is a singleton. A verb
-// whose function is nil is not offered.
+// Def describes one resource: R is the type the server returns and W the type
+// it accepts, the same type when they do not differ. Get is required, and so
+// are List, ID and NameOf unless the resource is a singleton. A verb whose
+// function is nil is not offered.
 type Def[R, W any] struct {
 	// Name is the plural command name. Singular is used in messages.
 	Name      string
@@ -137,19 +136,19 @@ type Def[R, W any] struct {
 	Aliases   []string
 	Singleton bool
 
-	// Template is the YAML skeleton of W printed by --template, with a comment
-	// per property.
+	// Template is the YAML skeleton printed by --template, with a comment per
+	// property.
 	Template string
 	Columns  []Column[R]
 
 	ListFlags ListSupport
 
-	// ID and NameOf read the identifier and the unique name from R.
+	// ID and NameOf read the identifier and the unique name.
 	ID     func(*R) string
 	NameOf func(*R) string
 
-	// Strip clears what must not be sent from the input, such as a secret
-	// that get showed masked. Mask hides secrets in output. Either may be nil.
+	// Strip clears what must not be sent, such as a masked secret. Mask hides
+	// secrets in output. Either may be nil.
 	Strip func(*W)
 	Mask  func(*R)
 
@@ -177,8 +176,8 @@ type Payload struct {
 	empty bool
 }
 
-// Empty reports whether nothing is left of the write model after the
-// read-only properties are dropped.
+// Empty reports whether nothing is left after the read-only properties are
+// dropped.
 func (p *Payload) Empty() bool { return p.empty }
 
 // Resource is a Def with the payload type hidden, which is what the commands
@@ -212,9 +211,8 @@ func (d *Def[R, W]) Resource() *Resource {
 
 	r.Template = func(format string) ([]byte, error) { return input.TemplateText(d.Template, format) }
 
-	// Parse reads the payload into W. Read-only properties are not in W, so
-	// they are dropped and the output of get can be sent back. The data is
-	// also read into R, only to remember the ID for checking the target.
+	// Parse reads the payload into W, so read-only properties are dropped. The
+	// ID is read through R, to check the target.
 	r.Parse = func(data *input.Data) (*Payload, error) {
 		v, err := input.Decode[W](data)
 		if err != nil {

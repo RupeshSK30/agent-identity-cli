@@ -55,9 +55,6 @@ func Resource() *resource.Resource {
 		ID:     func(p *oauth2.OAuthProviderResponse) string { return p.DefinitionName },
 		NameOf: func(p *oauth2.OAuthProviderResponse) string { return p.DefinitionName },
 
-		// Nothing to strip. The version and timestamps are not in the write
-		// model, so input that carries them is accepted and they are dropped.
-
 		Get:     get,
 		List:    list,
 		Replace: replace,

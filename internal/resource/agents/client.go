@@ -172,8 +172,7 @@ func create(ctx context.Context, c resource.Conn, v *registry.CreateAgentRequest
 	return resp.ApplicationscimJSON201, nil
 }
 
-// replace fully replaces an agent definition. The API has a separate update
-// request with the same properties, so the create request is copied into it.
+// replace fully replaces an agent definition.
 func replace(ctx context.Context, c resource.Conn, id string, v *registry.CreateAgentRequest) (*registry.Agent, error) {
 	client, err := newClient(ctx, c)
 	if err != nil {

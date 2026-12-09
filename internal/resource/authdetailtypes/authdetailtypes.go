@@ -60,9 +60,6 @@ func Resource() *resource.Resource {
 		ID:     func(a *oauth2.AuthDetailType) string { return resource.Str(a.Id) },
 		NameOf: func(a *oauth2.AuthDetailType) string { return a.Type },
 
-		// Nothing to strip. The ID and timestamps are not in the write model,
-		// so input that carries them (the output of get) has them dropped.
-
 		Get:     get,
 		List:    list,
 		Create:  create,

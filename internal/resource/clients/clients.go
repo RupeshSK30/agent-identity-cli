@@ -19,8 +19,7 @@ grant_types:
 token_endpoint_auth_method: client_secret_basic
 # Scopes the client may request, as a space-delimited string.
 scope: openid profile
-# Secret of the client. Write-only: the server never returns it. Generated if
-# omitted on create, and kept on replace.
+# Secret of the client. Generated if omitted.
 # client_secret: change-me
 # Free-form labels for grouping and filtering.
 tags: [production]
@@ -56,11 +55,6 @@ func Resource() *resource.Resource {
 
 		ID:     func(c *oauth2.Client) string { return resource.Str(c.ClientId) },
 		NameOf: func(c *oauth2.Client) string { return resource.Str(c.ClientName) },
-
-		// There is nothing to strip or mask. The server-assigned properties are
-		// not in the write model, so input that carries them (the output of
-		// get) is accepted and they are dropped when it is read. The read model
-		// has no client_secret.
 
 		Get:     get,
 		List:    list,

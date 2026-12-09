@@ -63,9 +63,7 @@ func Resource() *resource.Resource {
 		ID:     func(t *oauth2.CustomTokenType) string { return resource.Str(t.Id) },
 		NameOf: func(t *oauth2.CustomTokenType) string { return t.Name },
 
-		// The timestamps are not in the write model, so they are dropped from
-		// input. The write model does have an id, but the server derives it
-		// from the name, so one that came with the output of get is not sent.
+		// The server derives the id from the name.
 		Strip: func(t *oauth2.CustomTokenTypeWriteRequest) {
 			t.Id = nil
 		},

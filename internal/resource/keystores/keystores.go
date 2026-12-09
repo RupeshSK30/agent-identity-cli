@@ -47,10 +47,6 @@ func Resource() *resource.Resource {
 		ID:     func(k *platform.KeystoreSummary) string { return resource.Str(k.KeystoreName) },
 		NameOf: func(k *platform.KeystoreSummary) string { return resource.Str(k.KeystoreName) },
 
-		// Nothing to strip or mask. The timestamps are not in the write model,
-		// so input that carries them (the output of get) has them dropped, and
-		// the data and password are never returned.
-
 		Get:     get,
 		List:    list,
 		Create:  create,

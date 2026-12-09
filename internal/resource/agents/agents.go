@@ -50,10 +50,6 @@ func Resource() *resource.Resource {
 		ID:     func(a *registry.Agent) string { return resource.Str(a.Id) },
 		NameOf: func(a *registry.Agent) string { return a.DisplayName },
 
-		// Nothing to strip. The server-assigned properties are not in the write
-		// model, so input that carries them (the output of get) has them
-		// dropped.
-
 		Get:     get,
 		List:    list,
 		Create:  create,

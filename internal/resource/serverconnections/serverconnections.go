@@ -85,9 +85,8 @@ func endpoint(s *platform.ServerConnection) string {
 	return ""
 }
 
-// secrets returns the address of every secret property of the two blocks that
-// is set or can be set, so that Strip and Mask cover the same properties. The
-// read and the write model share the blocks, so both can use it.
+// secrets returns the address of every secret property of the blocks that is
+// set or can be set, so that Strip and Mask cover the same properties.
 func secrets(h *platform.HTTPConnectionConfig, l *platform.LDAPConnectionConfig) []**string {
 	var out []**string
 	if h != nil {
@@ -127,10 +126,8 @@ func Resource() *resource.Resource {
 		ID:     func(s *platform.ServerConnection) string { return s.Name },
 		NameOf: func(s *platform.ServerConnection) string { return s.Name },
 
-		// The timestamps are not in the write model, so input that carries them
-		// (the output of get) has them dropped. A secret still holding the mask
-		// came from masked output, so it is cleared rather than sent back as
-		// the secret.
+		// A secret still holding the mask came from masked output, so it is
+		// cleared rather than sent back as the secret.
 		Strip: func(s *platform.ServerConnectionWriteRequest) {
 			for _, p := range secrets(s.Http, s.Ldap) {
 				if *p != nil && **p == resource.Mask {

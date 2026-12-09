@@ -121,7 +121,6 @@ func create(ctx context.Context, c resource.Conn, v *oauth2.AuthDetailTypeWriteR
 			}
 		}
 	}
-	// Created, but the server did not say where: show what was sent.
 	return &oauth2.AuthDetailType{Type: v.Type, Description: v.Description}, nil
 }
 

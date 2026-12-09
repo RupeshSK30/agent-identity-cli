@@ -109,8 +109,6 @@ func TestTemplateDecodesInBothFormats(t *testing.T) {
 	}
 }
 
-// client_secret is write-only: it is commented in the template, and when a
-// user enables it, it reaches the server.
 func TestTemplateShowsClientSecretAsComment(t *testing.T) {
 	b, err := Resource().Template("yaml")
 	if err != nil {
@@ -192,8 +190,7 @@ func parse(t *testing.T, r *resource.Resource, text string) *resource.Payload {
 	return p
 }
 
-// What get prints is accepted as input: the read-only properties are not in
-// the write model, so they are dropped.
+// What get prints is accepted as input: the read-only properties are dropped.
 // The check is on what reaches the server.
 func TestStrip(t *testing.T) {
 	r := Resource()
@@ -264,7 +261,7 @@ func TestClientSecretIsSent(t *testing.T) {
 		t.Errorf("replace must send client_secret: %v", (*calls)[n].Body)
 	}
 
-	// The output of get has no secret, so replace sends none and keeps the stored one.
+	// The output of get has no secret, so none is sent.
 	n = len(*calls)
 	if _, err := r.Replace(t.Context(), conn, "c-1", parse(t, r, clientJSON)); err != nil {
 		t.Fatal(err)
