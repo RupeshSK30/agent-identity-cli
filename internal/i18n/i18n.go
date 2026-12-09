@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package i18n localizes user-facing messages using embedded JSON catalogs.
 //
 // Messages are looked up by stable ID (for example "context.not_found") and

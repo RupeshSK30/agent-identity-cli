@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package input reads the data given to commands with -d, parses the login
 // payload and prints its template. See spec.md.
 package input

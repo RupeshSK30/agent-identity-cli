@@ -1,3 +1,7 @@
+// Copyright IBM Corp. All Rights Reserved.
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package resource defines what the resource commands (get, create, replace,
 // patch and delete) need to know about one kind of server object, so that
 // adding an object adds one definition and no command code. See spec.md.
