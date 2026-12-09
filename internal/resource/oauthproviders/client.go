@@ -22,19 +22,6 @@ func parseError(statusCode int, body []byte, apiErr *oauth2.Error, target string
 	return resource.ParseError(statusCode, body, (*resource.APIError)(apiErr), "oauth-provider", target)
 }
 
-// toWriteRequest converts an OAuthProviderResponse to the create/replace request body.
-func toWriteRequest(v *oauth2.OAuthProviderResponse) oauth2.OAuthProviderWriteRequest {
-	name := v.DefinitionName
-	return oauth2.OAuthProviderWriteRequest{
-		DefinitionName:  &name,
-		Issuer:          v.Issuer,
-		JwksSigKeystore: v.JwksSigKeystore,
-		JwksEncKeystore: v.JwksEncKeystore,
-		TokenSettings:   v.TokenSettings,
-		DcrSettings:     v.DcrSettings,
-	}
-}
-
 // get retrieves an OAuth provider by definition name.
 func get(ctx context.Context, c resource.Conn, name string) (*oauth2.OAuthProviderResponse, error) {
 	client, err := authorize(ctx, c)
@@ -107,13 +94,14 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*oauth2
 }
 
 // replace fully replaces an OAuth provider definition and returns it as stored.
-func replace(ctx context.Context, c resource.Conn, name string, v *oauth2.OAuthProviderResponse) (*oauth2.OAuthProviderResponse, error) {
+func replace(ctx context.Context, c resource.Conn, name string, v *oauth2.OAuthProviderWriteRequest) (*oauth2.OAuthProviderResponse, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
 
-	req := toWriteRequest(v)
+	req := *v
+	req.DefinitionName = &name
 	resp, err := client.ReplaceOAuthProviderWithResponse(ctx, name, req)
 	if err != nil {
 		return nil, err

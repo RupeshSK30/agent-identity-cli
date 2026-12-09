@@ -24,19 +24,6 @@ func parseError(statusCode int, body []byte, apiErr *oauth2.Error, target string
 	return resource.ParseError(statusCode, body, (*resource.APIError)(apiErr), "auth-detail-type", target)
 }
 
-// toWriteRequest converts an AuthDetailType to the create/replace request body.
-func toWriteRequest(v *oauth2.AuthDetailType) oauth2.AuthDetailTypeWriteRequest {
-	return oauth2.AuthDetailTypeWriteRequest{
-		Type:              v.Type,
-		Description:       v.Description,
-		InlineMode:        v.InlineMode,
-		Schema:            v.Schema,
-		SignatureRule:     v.SignatureRule,
-		SignatureStrategy: v.SignatureStrategy,
-		UseCustomMapping:  v.UseCustomMapping,
-	}
-}
-
 // get retrieves an authorization detail type by its ID (or literal type URI).
 func get(ctx context.Context, c resource.Conn, id string) (*oauth2.AuthDetailType, error) {
 	client, err := authorize(c)
@@ -109,13 +96,13 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*oauth2
 }
 
 // create registers a new authorization detail type and returns it as stored.
-func create(ctx context.Context, c resource.Conn, v *oauth2.AuthDetailType) (*oauth2.AuthDetailType, error) {
+func create(ctx context.Context, c resource.Conn, v *oauth2.AuthDetailTypeWriteRequest) (*oauth2.AuthDetailType, error) {
 	client, err := authorize(c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.CreateAuthDetailTypeWithResponse(ctx, toWriteRequest(v))
+	resp, err := client.CreateAuthDetailTypeWithResponse(ctx, *v)
 	if err != nil {
 		return nil, err
 	}
@@ -134,17 +121,17 @@ func create(ctx context.Context, c resource.Conn, v *oauth2.AuthDetailType) (*oa
 			}
 		}
 	}
-	return v, nil
+	return &oauth2.AuthDetailType{Type: v.Type, Description: v.Description}, nil
 }
 
 // replace fully replaces an authorization detail type and returns it as stored.
-func replace(ctx context.Context, c resource.Conn, id string, v *oauth2.AuthDetailType) (*oauth2.AuthDetailType, error) {
+func replace(ctx context.Context, c resource.Conn, id string, v *oauth2.AuthDetailTypeWriteRequest) (*oauth2.AuthDetailType, error) {
 	client, err := authorize(c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.ReplaceAuthDetailTypeWithResponse(ctx, id, toWriteRequest(v))
+	resp, err := client.ReplaceAuthDetailTypeWithResponse(ctx, id, *v)
 	if err != nil {
 		return nil, err
 	}

@@ -30,7 +30,7 @@ owners:
 // Resource returns the definition of agents, which is all that cmd.NewRoot
 // needs.
 func Resource() *resource.Resource {
-	d := &resource.Def[registry.Agent]{
+	d := &resource.Def[registry.Agent, registry.CreateAgentRequest]{
 		Name:     "agents",
 		Singular: "agent",
 		Aliases:  []string{"agent"},
@@ -49,12 +49,6 @@ func Resource() *resource.Resource {
 
 		ID:     func(a *registry.Agent) string { return resource.Str(a.Id) },
 		NameOf: func(a *registry.Agent) string { return a.DisplayName },
-
-		// The server assigns these, so input that carries them (the output of
-		// get) is accepted and they are dropped.
-		Strip: func(a *registry.Agent) {
-			a.Id, a.Meta, a.CreatedBy, a.OauthClients = nil, nil, nil, nil
-		},
 
 		Get:     get,
 		List:    list,

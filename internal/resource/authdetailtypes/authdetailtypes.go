@@ -41,7 +41,7 @@ useCustomMapping: false
 // cmd.NewRoot needs. The API has no PATCH, so the patch verb is not offered.
 // The ID is the server-generated base64url of the type; the name is the type.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.AuthDetailType]{
+	d := &resource.Def[oauth2.AuthDetailType, oauth2.AuthDetailTypeWriteRequest]{
 		Name:     "auth-detail-types",
 		Singular: "auth-detail-type",
 		Aliases:  []string{"auth-detail-type", "auth_detail_types", "auth_detail_type"},
@@ -59,12 +59,6 @@ func Resource() *resource.Resource {
 
 		ID:     func(a *oauth2.AuthDetailType) string { return resource.Str(a.Id) },
 		NameOf: func(a *oauth2.AuthDetailType) string { return a.Type },
-
-		// The server assigns the ID and timestamps, so input that carries them
-		// (the output of get) is accepted and they are dropped.
-		Strip: func(a *oauth2.AuthDetailType) {
-			a.Id, a.CreatedAt, a.UpdatedAt = nil, nil, nil
-		},
 
 		Get:     get,
 		List:    list,

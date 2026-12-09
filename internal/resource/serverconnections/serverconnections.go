@@ -85,25 +85,25 @@ func endpoint(s *platform.ServerConnection) string {
 	return ""
 }
 
-// secrets returns the address of every secret property of s that is set or
-// can be set, so that Strip and Mask cover the same properties.
-func secrets(s *platform.ServerConnection) []**string {
+// secrets returns the address of every secret property of the blocks that is
+// set or can be set, so that Strip and Mask cover the same properties.
+func secrets(h *platform.HTTPConnectionConfig, l *platform.LDAPConnectionConfig) []**string {
 	var out []**string
-	if s.Http != nil {
-		if a := s.Http.Authentication; a != nil {
+	if h != nil {
+		if a := h.Authentication; a != nil {
 			out = append(out, &a.ClientSecret, &a.Password, &a.ApiKey)
 			if a.TokenTls != nil {
 				out = append(out, &a.TokenTls.ClientKey)
 			}
 		}
-		if s.Http.Tls != nil {
-			out = append(out, &s.Http.Tls.ClientKey)
+		if h.Tls != nil {
+			out = append(out, &h.Tls.ClientKey)
 		}
 	}
-	if s.Ldap != nil {
-		out = append(out, &s.Ldap.BindPassword)
-		if s.Ldap.Tls != nil {
-			out = append(out, &s.Ldap.Tls.ClientKey)
+	if l != nil {
+		out = append(out, &l.BindPassword)
+		if l.Tls != nil {
+			out = append(out, &l.Tls.ClientKey)
 		}
 	}
 	return out
@@ -112,7 +112,7 @@ func secrets(s *platform.ServerConnection) []**string {
 // Resource returns the definition of server connections, which is all that
 // cmd.NewRoot needs. The API has no PATCH, so the patch verb is not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[platform.ServerConnection]{
+	d := &resource.Def[platform.ServerConnection, platform.ServerConnectionWriteRequest]{
 		Name:     "server-connections",
 		Singular: "server-connection",
 		Aliases:  []string{"server-connection", "server_connections", "server_connection", "sc"},
@@ -126,13 +126,10 @@ func Resource() *resource.Resource {
 		ID:     func(s *platform.ServerConnection) string { return s.Name },
 		NameOf: func(s *platform.ServerConnection) string { return s.Name },
 
-		// The server assigns the timestamps, so input that carries them (the
-		// output of get) is accepted and they are dropped. A secret still
-		// holding the mask came from masked output, so it is cleared rather
-		// than sent back as the secret.
-		Strip: func(s *platform.ServerConnection) {
-			s.CreatedAt, s.UpdatedAt = nil, nil
-			for _, p := range secrets(s) {
+		// A secret still holding the mask came from masked output, so it is
+		// cleared rather than sent back as the secret.
+		Strip: func(s *platform.ServerConnectionWriteRequest) {
+			for _, p := range secrets(s.Http, s.Ldap) {
 				if *p != nil && **p == resource.Mask {
 					*p = nil
 				}
@@ -140,7 +137,7 @@ func Resource() *resource.Resource {
 		},
 		Mask: func(s *platform.ServerConnection) {
 			mask := resource.Mask
-			for _, p := range secrets(s) {
+			for _, p := range secrets(s.Http, s.Ldap) {
 				if *p != nil {
 					*p = &mask
 				}

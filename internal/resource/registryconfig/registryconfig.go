@@ -25,7 +25,7 @@ ownerValidation:
 // cmd.NewRoot needs. The server holds one document, so the commands take no ID
 // or --name. The API has no PATCH and no test call, so those verbs are not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[platform.RegistryConfig]{
+	d := &resource.Def[platform.RegistryConfig, platform.RegistryConfig]{
 		Name:      "registry-config",
 		Singular:  singular,
 		Aliases:   []string{"registry_config", "registry"},

@@ -49,7 +49,7 @@ validate:
 // The ID is the server-derived base64url of the name; the name is the
 // identifier users know.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.CustomTokenType]{
+	d := &resource.Def[oauth2.CustomTokenType, oauth2.CustomTokenTypeWriteRequest]{
 		Name:     "custom-token-types",
 		Singular: "custom-token-type",
 		Aliases:  []string{"custom-token-type", "custom_token_types", "custom_token_type"},
@@ -63,10 +63,9 @@ func Resource() *resource.Resource {
 		ID:     func(t *oauth2.CustomTokenType) string { return resource.Str(t.Id) },
 		NameOf: func(t *oauth2.CustomTokenType) string { return t.Name },
 
-		// The server derives the ID and assigns the timestamps, so input that
-		// carries them (the output of get) is accepted and they are dropped.
-		Strip: func(t *oauth2.CustomTokenType) {
-			t.Id, t.CreatedAt, t.UpdatedAt = nil, nil, nil
+		// The server derives the id from the name.
+		Strip: func(t *oauth2.CustomTokenTypeWriteRequest) {
+			t.Id = nil
 		},
 
 		Get:     get,

@@ -30,7 +30,7 @@ token_settings:
 // needs. There is one provider for now, so create and delete are not offered.
 // The API has no PATCH, so the patch verb is not offered.
 func Resource() *resource.Resource {
-	d := &resource.Def[oauth2.OAuthProviderResponse]{
+	d := &resource.Def[oauth2.OAuthProviderResponse, oauth2.OAuthProviderWriteRequest]{
 		Name:     "oauth-providers",
 		Singular: "oauth-provider",
 		Aliases:  []string{"oauth-provider", "oauth_providers", "oauth_provider"},
@@ -54,12 +54,6 @@ func Resource() *resource.Resource {
 
 		ID:     func(p *oauth2.OAuthProviderResponse) string { return p.DefinitionName },
 		NameOf: func(p *oauth2.OAuthProviderResponse) string { return p.DefinitionName },
-
-		// The server assigns the version and timestamps, so input that carries them
-		// is accepted and dropped.
-		Strip: func(p *oauth2.OAuthProviderResponse) {
-			p.CreatedAt, p.UpdatedAt, p.Version = nil, nil, nil
-		},
 
 		Get:     get,
 		List:    list,

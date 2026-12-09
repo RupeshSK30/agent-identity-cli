@@ -135,26 +135,15 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*regist
 }
 
 // create onboards a new agent.
-func create(ctx context.Context, c resource.Conn, v *registry.Agent) (*registry.Agent, error) {
+func create(ctx context.Context, c resource.Conn, v *registry.CreateAgentRequest) (*registry.Agent, error) {
 	client, err := newClient(ctx, c)
 	if err != nil {
 		return nil, err
 	}
 
-	req := registry.CreateAgentRequest{
-		Description: v.Description,
-		DisplayName: v.DisplayName,
-		ExternalIds: v.ExternalIds,
-		Owners:      v.Owners,
-		Schemas:     v.Schemas,
-		Tags:        v.Tags,
-	}
+	req := *v
 	if len(req.Schemas) == 0 {
 		req.Schemas = []string{"urn:ietf:params:scim:schemas:core:ibm:2.0:Agent"}
-	}
-	if v.Status != nil {
-		s := registry.CreateAgentRequestStatus(*v.Status)
-		req.Status = &s
 	}
 
 	resp, err := client.PostV10AgentsWithApplicationScimPlusJSONBodyWithResponse(ctx, req)
@@ -184,7 +173,7 @@ func create(ctx context.Context, c resource.Conn, v *registry.Agent) (*registry.
 }
 
 // replace fully replaces an agent definition.
-func replace(ctx context.Context, c resource.Conn, id string, v *registry.Agent) (*registry.Agent, error) {
+func replace(ctx context.Context, c resource.Conn, id string, v *registry.CreateAgentRequest) (*registry.Agent, error) {
 	client, err := newClient(ctx, c)
 	if err != nil {
 		return nil, err
@@ -235,7 +224,7 @@ func replace(ctx context.Context, c resource.Conn, id string, v *registry.Agent)
 }
 
 // patch partially updates an agent definition.
-func patch(ctx context.Context, c resource.Conn, id string, v *registry.Agent) (*registry.Agent, error) {
+func patch(ctx context.Context, c resource.Conn, id string, v *registry.CreateAgentRequest) (*registry.Agent, error) {
 	client, err := newClient(ctx, c)
 	if err != nil {
 		return nil, err

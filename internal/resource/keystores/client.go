@@ -24,32 +24,8 @@ func parseError(statusCode int, body []byte, apiErr *platform.Error, target stri
 	return resource.ParseError(statusCode, body, (*resource.APIError)(apiErr), "keystore", target)
 }
 
-// fromSummary converts what the server returns on get and list to a Keystore.
-// The raw data and password are never returned, so they stay empty.
-func fromSummary(s platform.KeystoreSummary) *Keystore {
-	k := &Keystore{CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt}
-	if s.KeystoreName != nil {
-		k.KeystoreName = *s.KeystoreName
-	}
-	if s.KeystoreType != nil {
-		k.KeystoreType = *s.KeystoreType
-	}
-	return k
-}
-
-// toWriteRequest converts a Keystore to the create/replace request body,
-// dropping the read-only timestamps.
-func toWriteRequest(k *Keystore) platform.KeystoreWriteRequest {
-	return platform.KeystoreWriteRequest{
-		KeystoreData:     k.KeystoreData,
-		KeystoreName:     k.KeystoreName,
-		KeystorePassword: k.KeystorePassword,
-		KeystoreType:     platform.KeystoreWriteRequestKeystoreType(k.KeystoreType),
-	}
-}
-
 // get retrieves a keystore by name.
-func get(ctx context.Context, c resource.Conn, name string) (*Keystore, error) {
+func get(ctx context.Context, c resource.Conn, name string) (*platform.KeystoreSummary, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
@@ -61,19 +37,19 @@ func get(ctx context.Context, c resource.Conn, name string) (*Keystore, error) {
 	if resp.StatusCode() != http.StatusOK || resp.JSON200 == nil {
 		return nil, parseError(resp.StatusCode(), resp.Body, resource.FirstError(resp.JSON403, resp.JSON404, resp.JSON500), name)
 	}
-	return fromSummary(*resp.JSON200), nil
+	return resp.JSON200, nil
 }
 
 // list returns keystores. With a search term it walks every page and keeps the
 // keystores whose name equals the term; otherwise it asks the server for the
 // requested page.
-func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*Keystore, error) {
+func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*platform.KeystoreSummary, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
 
-	var stores []*Keystore
+	var stores []*platform.KeystoreSummary
 	seen := 0
 	for page := 1; ; page++ {
 		params := &platform.ListKeystoresParams{}
@@ -101,11 +77,10 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*Keysto
 			summaries = *resp.JSON200.Keystores
 		}
 		for _, s := range summaries {
-			k := fromSummary(s)
-			if q.Search != "" && k.KeystoreName != q.Search {
+			if q.Search != "" && resource.Str(s.KeystoreName) != q.Search {
 				continue
 			}
-			stores = append(stores, k)
+			stores = append(stores, &s)
 		}
 
 		seen += len(summaries)
@@ -121,13 +96,13 @@ func list(ctx context.Context, c resource.Conn, q resource.ListQuery) ([]*Keysto
 
 // create registers a new keystore and returns it as stored by the server. The
 // API answers with no body, so the keystore is read back.
-func create(ctx context.Context, c resource.Conn, v *Keystore) (*Keystore, error) {
+func create(ctx context.Context, c resource.Conn, v *platform.KeystoreWriteRequest) (*platform.KeystoreSummary, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.CreateKeystoreWithResponse(ctx, toWriteRequest(v))
+	resp, err := client.CreateKeystoreWithResponse(ctx, *v)
 	if err != nil {
 		return nil, err
 	}
@@ -145,20 +120,20 @@ func create(ctx context.Context, c resource.Conn, v *Keystore) (*Keystore, error
 		}
 	}
 	if name == "" {
-		return v, nil
+		return &platform.KeystoreSummary{}, nil
 	}
 	return get(ctx, c, name)
 }
 
 // replace fully replaces a keystore and returns it as stored. The API answers
 // with no body, so the keystore is read back.
-func replace(ctx context.Context, c resource.Conn, name string, v *Keystore) (*Keystore, error) {
+func replace(ctx context.Context, c resource.Conn, name string, v *platform.KeystoreWriteRequest) (*platform.KeystoreSummary, error) {
 	client, err := authorize(ctx, c)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := client.ReplaceKeystoreWithResponse(ctx, name, toWriteRequest(v))
+	resp, err := client.ReplaceKeystoreWithResponse(ctx, name, *v)
 	if err != nil {
 		return nil, err
 	}

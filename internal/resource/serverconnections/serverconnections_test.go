@@ -67,13 +67,13 @@ func TestTagsMatch(t *testing.T) {
 func TestTemplateDecodesInBothFormats(t *testing.T) {
 	r := Resource()
 
-	var got []*platform.ServerConnection
+	var got []*platform.ServerConnectionWriteRequest
 	for _, format := range []string{"yaml", "json"} {
 		b, err := r.Template(format)
 		if err != nil {
 			t.Fatal(err)
 		}
-		v, err := input.Decode[platform.ServerConnection](&input.Data{Bytes: b})
+		v, err := input.Decode[platform.ServerConnectionWriteRequest](&input.Data{Bytes: b})
 		if err != nil {
 			t.Fatalf("%s: %v", format, err)
 		}
@@ -687,7 +687,7 @@ ldap:
 		if err != nil {
 			t.Fatal(err)
 		}
-		if n := len(secrets(v)); n == 0 {
+		if n := len(secrets(v.Http, v.Ldap)); n == 0 {
 			t.Fatal("no secrets found")
 		}
 
@@ -733,7 +733,7 @@ ldap:
 // setSecrets returns the secret properties of v that have a value.
 func setSecrets(v *platform.ServerConnection) []**string {
 	var set []**string
-	for _, p := range secrets(v) {
+	for _, p := range secrets(v.Http, v.Ldap) {
 		if *p != nil {
 			set = append(set, p)
 		}
@@ -817,12 +817,12 @@ func TestTestTimeout(t *testing.T) {
 	secs := func(n int) *int { return &n }
 	for _, c := range []struct {
 		name string
-		v    platform.ServerConnection
+		v    platform.ServerConnectionWriteRequest
 		want time.Duration
 	}{
-		{"default", platform.ServerConnection{}, 40 * time.Second},
-		{"http", platform.ServerConnection{Http: &platform.HTTPConnectionConfig{TimeoutSeconds: secs(60)}}, 70 * time.Second},
-		{"ldap", platform.ServerConnection{Ldap: &platform.LDAPConnectionConfig{TimeoutSeconds: secs(5)}}, 15 * time.Second},
+		{"default", platform.ServerConnectionWriteRequest{}, 40 * time.Second},
+		{"http", platform.ServerConnectionWriteRequest{Http: &platform.HTTPConnectionConfig{TimeoutSeconds: secs(60)}}, 70 * time.Second},
+		{"ldap", platform.ServerConnectionWriteRequest{Ldap: &platform.LDAPConnectionConfig{TimeoutSeconds: secs(5)}}, 15 * time.Second},
 	} {
 		if got := testTimeout(&c.v); got != c.want {
 			t.Errorf("%s: %v, want %v", c.name, got, c.want)

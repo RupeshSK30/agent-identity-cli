@@ -27,7 +27,7 @@ secret: change-me
 // verbs and list flags the API has, and name the read-only and secret
 // properties.
 func Resource() *resource.Resource {
-	d := &resource.Def[Foo]{
+	d := &resource.Def[Foo, Foo]{
 		Name:     "foos",
 		Singular: "foo",
 		Aliases:  []string{"foo"},
