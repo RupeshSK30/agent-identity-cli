@@ -312,7 +312,7 @@ type Agent struct {
 	// Example: Production API Service
 	DisplayName string `json:"displayName" yaml:"displayName"`
 
-	// ExternalIds External identifiers from source systems. Each externalId must be unique within the Agent Identity Server (max 10 items, each max 128 chars)
+	// ExternalIds External identifiers from source systems. Each externalId must be unique within the Agent Identity Server (max 10 items, each max 512 chars)
 	//
 	// Example: ["ext-agent-123","legacy-id-456"]
 	ExternalIds *[]string `json:"externalIds,omitempty" yaml:"externalIds,omitempty"`
@@ -450,7 +450,7 @@ type CreateAgentRequest struct {
 	// Example: Production API Service
 	DisplayName string `json:"displayName" yaml:"displayName"`
 
-	// ExternalIds External identifiers from source systems (optional). Each externalId must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+	// ExternalIds External identifiers from source systems (optional). Each externalId must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 	//
 	// Example: ["ext-agent-123","legacy-id-456"]
 	ExternalIds *[]string `json:"externalIds,omitempty" yaml:"externalIds,omitempty"`
@@ -661,7 +661,7 @@ type UpdateAgentRequest struct {
 	// Example: Production API Service
 	DisplayName string `json:"displayName" yaml:"displayName"`
 
-	// ExternalIds External identifiers from source systems (optional). Each externalId must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+	// ExternalIds External identifiers from source systems (optional). Each externalId must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 	//
 	// Example: ["ext-agent-123","legacy-id-456"]
 	ExternalIds *[]string `json:"externalIds,omitempty" yaml:"externalIds,omitempty"`
@@ -972,7 +972,7 @@ type ClientInterface interface {
 	//
 	// - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 	// - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 	// - **owners** (array): Owner user IDs
 	// - **tags** (array): Custom tags for categorization
 	//
@@ -1007,7 +1007,7 @@ type ClientInterface interface {
 	//
 	// - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 	// - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 	// - **owners** (array): Owner user IDs
 	// - **tags** (array): Custom tags for categorization
 	//
@@ -1187,7 +1187,7 @@ func (c *Client) GetV10Agents(ctx context.Context, params *GetV10AgentsParams, r
 //
 // - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 // - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 // - **owners** (array): Owner user IDs
 // - **tags** (array): Custom tags for categorization
 //
@@ -1232,7 +1232,7 @@ func (c *Client) PostV10AgentsWithBody(ctx context.Context, contentType string, 
 //
 // - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 // - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 // - **owners** (array): Owner user IDs
 // - **tags** (array): Custom tags for categorization
 //
@@ -1928,7 +1928,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 	// - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 	// - **owners** (array): Owner user IDs
 	// - **tags** (array): Custom tags for categorization
 	//
@@ -1963,7 +1963,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 	// - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+	// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 	// - **owners** (array): Owner user IDs
 	// - **tags** (array): Custom tags for categorization
 	//
@@ -2763,7 +2763,7 @@ func (c *ClientWithResponses) GetV10AgentsWithResponse(ctx context.Context, para
 //
 // - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 // - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 // - **owners** (array): Owner user IDs
 // - **tags** (array): Custom tags for categorization
 //
@@ -2804,7 +2804,7 @@ func (c *ClientWithResponses) PostV10AgentsWithBodyWithResponse(ctx context.Cont
 //
 // - **status** (string): Agent status. Values: ACTIVE, SUSPENDED, UNDER_REVIEW. **Any value provided is silently overridden to `UNDER_REVIEW` on creation.**
 // - **description** (string, max 1024 chars): Detailed description of the agent's purpose
-// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 128 chars.
+// - **externalIds** (array): External system identifiers. Each must be unique within the Agent Identity Server. Max 10 items, each max 512 chars.
 // - **owners** (array): Owner user IDs
 // - **tags** (array): Custom tags for categorization
 //
