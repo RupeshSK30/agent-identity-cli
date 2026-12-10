@@ -59,7 +59,7 @@ paths:
         purpose
 
         - **externalIds** (array): External system identifiers. Each must be unique
-        within the Agent Identity Server. Max 10 items, each max 128 chars.
+        within the Agent Identity Server. Max 10 items, each max 512 chars.
 
         - **owners** (array): Owner user IDs
 
@@ -1400,56 +1400,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-    post:
-      summary: Create an OAuth provider.
-      operationId: createOAuthProvider
-      description: Creates a new OAuth provider definition.
-      tags:
-      - OAuth2
-      requestBody:
-        required: true
-        description: OAuth provider definition.
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OAuthProviderWriteRequest'
-      responses:
-        '201':
-          description: OAuth provider created.
-          headers:
-            Location:
-              description: URI of the newly created OAuth provider.
-              schema:
-                type: string
-                example: /v1.0/oauth_providers/default
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OAuthProviderResponse'
-        '400':
-          description: Invalid request payload or validation failed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Provider with this definition name already exists.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '415':
-          description: Content-Type must be application/json.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Internal server error.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
   /v1.0/oauth_providers/{name}:
     get:
       summary: Get OAuth provider configuration by name.
@@ -1535,34 +1485,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-    delete:
-      summary: Delete OAuth provider configuration by name.
-      operationId: deleteOAuthProvider
-      description: Deletes the specified OAuth provider configuration.
-      tags:
-      - OAuth2
-      parameters:
-      - name: name
-        in: path
-        required: true
-        description: The provider definition name.
-        schema:
-          type: string
-      responses:
-        '204':
-          description: Provider deleted.
-        '404':
-          description: Configuration not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Internal server error.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
   /v1.0/oauth_clients:
     get:
       summary: List clients.
@@ -1607,7 +1529,6 @@ paths:
         '
       tags:
       - OAuth2
-      parameters: null
       requestBody:
         required: true
         description: Client definition.
@@ -2717,11 +2638,11 @@ components:
         externalIds:
           type: array
           description: External identifiers from source systems. Each externalId must
-            be unique within the Agent Identity Server (max 10 items, each max 128
+            be unique within the Agent Identity Server (max 10 items, each max 512
             chars)
           items:
             type: string
-            maxLength: 128
+            maxLength: 512
           maxItems: 10
           example:
           - ext-agent-123
@@ -2825,10 +2746,10 @@ components:
           type: array
           description: External identifiers from source systems (optional). Each externalId
             must be unique within the Agent Identity Server. Max 10 items, each max
-            128 chars.
+            512 chars.
           items:
             type: string
-            maxLength: 128
+            maxLength: 512
           maxItems: 10
           example:
           - ext-agent-123
@@ -2886,10 +2807,10 @@ components:
           type: array
           description: External identifiers from source systems (optional). Each externalId
             must be unique within the Agent Identity Server. Max 10 items, each max
-            128 chars.
+            512 chars.
           items:
             type: string
-            maxLength: 128
+            maxLength: 512
           maxItems: 10
           example:
           - ext-agent-123
@@ -3040,7 +2961,7 @@ components:
             through `?attributes=externalIds`.
           items:
             type: string
-            maxLength: 128
+            maxLength: 512
           example:
           - ext-agent-123
         owners:
@@ -3568,6 +3489,62 @@ components:
         user_registry_connection:
           type: string
           description: Server connection to validate user.
+        token_access_policy_id:
+          type: string
+          maxLength: 256
+          description: Access policy evaluated at the token endpoint. A client extension
+            value of the same name takes precedence.
+        backchannel_access_policy_id:
+          type: string
+          maxLength: 256
+          description: Access policy evaluated at the backchannel (CIBA) authentication
+            endpoint. A client extension value of the same name takes precedence.
+        enrich_request_rule_id:
+          type: string
+          maxLength: 256
+          description: Request enrichment JavaScript reference. A client extension
+            value of the same name takes precedence.
+        backchannel_mode:
+          type: string
+          enum:
+          - mapping_rule
+          - server_connection
+          description: How the user is notified and the authentication status is checked
+            for CIBA. 'mapping_rule' uses notify_user_rule_id (required) and check_status_rule_id.
+            'server_connection' uses backchannel_user_auth_channels (required). A
+            client extension value of the same name takes precedence.
+        backchannel_user_auth_channels:
+          type: array
+          description: Server connection names, in priority order, used to authenticate
+            the user. Required when backchannel_mode is 'server_connection'.
+          items:
+            type: string
+        notify_user_rule_id:
+          type: string
+          maxLength: 256
+          description: JavaScript mapping rule ID invoked to notify the user during
+            CIBA backchannel authentication. Required when backchannel_mode is 'mapping_rule'.
+            A client extension value of the same name takes precedence.
+        check_status_rule_id:
+          type: string
+          maxLength: 256
+          description: JavaScript mapping rule ID invoked to check the CIBA authentication
+            status. A client extension value of the same name takes precedence.
+        scope_approval_mode:
+          type: object
+          additionalProperties:
+            type: string
+          description: Mapping of scope to approval mode.
+        authorization_details_type_approval_mode:
+          type: object
+          additionalProperties:
+            type: string
+          description: Mapping of authorization detail type to approval mode.
+        consent_provider:
+          type: string
+          maxLength: 256
+          description: Name of the server connection of type consent_provider used
+            to assess and store consents.
     OAuthProviderDCRSoftwareStatementValidation:
       type: object
       properties:
@@ -3740,6 +3717,7 @@ components:
         source:
           type: string
           minLength: 1
+          maxLength: 8192
           description: JavaScript source of the rule.
     RuleReplaceRequest:
       type: object
@@ -3752,6 +3730,7 @@ components:
         source:
           type: string
           minLength: 1
+          maxLength: 8192
           description: JavaScript source of the rule.
     RuleSummary:
       type: object
@@ -3999,8 +3978,8 @@ components:
           example: sub
         searchBy:
           type: string
-          description: Field of the local identity that is compared with the subject
-            value.
+          description: Field of the local identity that is compared with the value
+            of the subjectId claim.
           example: username
         entityType:
           type: string
@@ -4010,13 +3989,72 @@ components:
           type: string
           description: Server connection to validate user.
           example: verify_saas_user
+    CustomTokenTypeIssuer:
+      type: object
+      description: 'Trust configuration of one issuer in the issuers form. Exactly
+        one of jwks_uri and jwks is required. allowedSigningAlgs is optional here;
+        if present each entry must be a supported algorithm.
+
+        '
+      properties:
+        jwks_uri:
+          type: string
+          description: Remote JWKS endpoint (https only), fetched at runtime. Alternative
+            to jwks.
+          example: https://abc.verify.ibm.com/oauth2/jwks
+        jwks:
+          type: object
+          description: 'Inline JWKS (public keys only), alternative to jwks_uri. Keys
+            carrying private parameters (d, p, q, dp, dq, qi) are rejected.
+
+            '
+          additionalProperties: true
+        allowedKids:
+          type: array
+          description: Whitelist of key IDs. Empty means any key of the JWKS is accepted.
+          items:
+            type: string
+        allowedSigningAlgs:
+          type: array
+          description: 'Whitelist of JWA signing algorithms. Supported: RS256, RS384,
+            RS512, PS256, PS384, PS512, ES256, ES384, ES512.
+
+            '
+          items:
+            type: string
+        validateJti:
+          type: boolean
+          description: If true, the jti claim is checked for replay.
+        clockSkew:
+          type: integer
+          minimum: 0
+          description: Clock skew tolerance in seconds.
+        toleranceWindow:
+          type: integer
+          minimum: 0
+          description: Wider validity window for iat/exp in seconds. 0 or omitted
+            means the default (1 hour).
+        identityMapping:
+          $ref: '#/components/schemas/CustomTokenTypeIdentityMapping'
+        identityMappingRule:
+          type: string
+          description: 'Name of a mapping rule. Independent of identityMapping: fallback
+            of the filter, or the only mechanism. Existence of the rule is not checked
+            on write.
+
+            '
     CustomTokenType:
       type: object
+      description: 'Two forms are supported. Legacy form: type, issuer and validate
+        describe one issuer, and name is a unique custom token type. Issuers form:
+        name is urn:ietf:params:oauth:token-type:jwt and issuers maps each trusted
+        issuer (the iss claim of incoming tokens) to its configuration, so several
+        providers can be trusted for the same token type. The two forms cannot be
+        mixed. type, issuer and validate are absent in the issuers form.
+
+        '
       required:
       - name
-      - type
-      - issuer
-      - validate
       properties:
         id:
           type: string
@@ -4030,8 +4068,8 @@ components:
         name:
           type: string
           description: 'Value clients send as subject_token_type / actor_token_type.
-            Unique, immutable after creation, and must not collide with a built-in
-            token type.
+            Unique and immutable after creation. In the legacy form it must not collide
+            with a built-in token type. In the issuers form it must be urn:ietf:params:oauth:token-type:jwt.
 
             '
           example: urn:test:com
@@ -4039,8 +4077,17 @@ components:
           $ref: '#/components/schemas/CustomTokenTypeType'
         issuer:
           type: string
-          description: Trusted issuer. Must match the iss claim of incoming tokens.
+          description: Legacy form only. Trusted issuer. Must match the iss claim
+            of incoming tokens.
           example: https://www.ibm.com
+        issuers:
+          type: object
+          description: 'Issuers form only. Map from issuer (matched against the iss
+            claim of incoming tokens, https URL) to its configuration.
+
+            '
+          additionalProperties:
+            $ref: '#/components/schemas/CustomTokenTypeIssuer'
         validate:
           $ref: '#/components/schemas/CustomTokenTypeValidate'
         identityMapping:
@@ -4073,9 +4120,6 @@ components:
         '
       required:
       - name
-      - type
-      - issuer
-      - validate
       properties:
         id:
           type: string
@@ -4086,6 +4130,10 @@ components:
           $ref: '#/components/schemas/CustomTokenTypeType'
         issuer:
           type: string
+        issuers:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CustomTokenTypeIssuer'
         validate:
           $ref: '#/components/schemas/CustomTokenTypeValidate'
         identityMapping:
@@ -4242,6 +4290,13 @@ components:
         transaction_context_mapping:
           type: string
           description: Mapping rule for transaction context.
+        txn_propagation_mode:
+          type: string
+          description: Option to control transaction token propagation behavior in
+            the token exchange flow.
+          enum:
+          - generate_new
+          - inherit_subject
         apply_token_map_to_cc:
           type: boolean
           description: Apply token mapping to client credentials flow.
@@ -4254,10 +4309,62 @@ components:
             is 'agent'.
         backchannel_user_auth_channels:
           type: array
-          description: List of CIBA user authentication channels based on priority.
-            Supported values are 'email' and 'push'.
+          description: Server connection names, in priority order, used to authenticate
+            the user. Required when backchannel_mode is 'server_connection'.
           items:
             type: string
+        backchannel_actor_delegation_enabled:
+          type: boolean
+          description: Flag to indicate whether actor delegation is enabled for backchannel
+            (CIBA) authentication.
+        backchannel_mode:
+          type: string
+          enum:
+          - mapping_rule
+          - server_connection
+          description: How the user is notified and the authentication status is checked
+            for CIBA. 'mapping_rule' uses notify_user_rule_id (required) and check_status_rule_id.
+            'server_connection' uses backchannel_user_auth_channels (required). Overrides
+            the provider token setting of the same name.
+        notify_user_rule_id:
+          type: string
+          description: JavaScript mapping rule ID invoked to notify the user during
+            CIBA backchannel authentication. When set and backchannel_user_auth_channels
+            is empty, the JS rule is used instead of server-connection-based channels.
+        check_status_rule_id:
+          type: string
+          description: JavaScript mapping rule ID invoked to check the CIBA authentication
+            status. When set and the check status endpoint does not start with 'srvconn::',
+            the JS rule is used to determine whether the user has approved or denied
+            the request.
+        token_access_policy_id:
+          type: string
+          description: ID of the access policy evaluated at the token endpoint. Overrides
+            the provider token setting of the same name.
+        backchannel_access_policy_id:
+          type: string
+          description: ID of the access policy evaluated at the backchannel (CIBA)
+            authentication endpoint. Overrides the provider token setting of the same
+            name.
+        enrich_request_rule_id:
+          type: string
+          description: Request enrichment JavaScript reference. Overrides the provider
+            token setting of the same name.
+        restrict_scopes:
+          type: boolean
+          description: Flag to indicate whether requested scopes must be restricted.
+        scope_approval_mode:
+          type: object
+          additionalProperties:
+            type: string
+          description: Mapping of scope to approval mode. Overrides the provider token
+            setting.
+        authorization_details_type_approval_mode:
+          type: object
+          additionalProperties:
+            type: string
+          description: Mapping of authorization detail type to approval mode. Overrides
+            the provider token setting.
     ClientMetadata:
       required:
       - redirect_uris
@@ -4357,11 +4464,6 @@ components:
           type: string
           description: JWE alg algorithm required for encrypting the ID Token assigned
             to this client.
-        id_token_claims:
-          type: array
-          description: List of claims for id_token and user information.
-          items:
-            type: string
         id_token_encrypted_response_enc:
           type: string
           description: JWE enc algorithm required for encrypting the ID Token assigned
@@ -4464,11 +4566,6 @@ components:
           description: JWS 'alg' algorithm that must be used for signing the JWT used
             to authenticate the client at the Token Endpoint for the 'private_key_jwt'
             authentication methods.
-        token_claims:
-          type: array
-          description: List of claims for introspect and JWT access token.
-          items:
-            type: string
         token_endpoint_auth_single_use_jti:
           type: boolean
           description: Flag to indicate whether the JTI for token endpoint is single-use
