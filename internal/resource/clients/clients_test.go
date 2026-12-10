@@ -89,7 +89,7 @@ func TestTemplateDecodesInBothFormats(t *testing.T) {
 	}
 	c := got[0]
 	if c.ClientName == nil || *c.ClientName == "" || c.Enabled == nil || c.GrantTypes == nil || len(*c.GrantTypes) != 2 ||
-		c.TokenEndpointAuthMethod == nil || c.Scope == nil || c.Tags == nil || len(*c.Tags) == 0 {
+		c.TokenEndpointAuthMethod == nil || c.Scopes == nil || c.Tags == nil || len(*c.Tags) == 0 {
 		t.Errorf("the template should show every kind of property: %+v", c)
 	}
 	for _, want := range []string{"urn:ietf:params:oauth:grant-type:token-exchange", "urn:openid:params:grant-type:ciba"} {
@@ -183,7 +183,7 @@ func oidcError(errCode, desc string) string {
 	return `{"error":"` + errCode + `","error_description":"` + desc + `"}`
 }
 
-const clientJSON = `{"client_id":"c-1","client_name":"alpha","enabled":true,"grant_types":["authorization_code","refresh_token"],"response_types":["code"],"redirect_uris":["https://app.example.com/callback"],"token_endpoint_auth_method":"client_secret_basic","scope":"openid profile","tags":["x","y"]}`
+const clientJSON = `{"client_id":"c-1","client_name":"alpha","enabled":true,"grant_types":["authorization_code","refresh_token"],"response_types":["code"],"redirect_uris":["https://app.example.com/callback"],"token_endpoint_auth_method":"client_secret_basic","scopes":["openid", "profile"],"tags":["x","y"]}`
 
 func parse(t *testing.T, r *resource.Resource, text string) *resource.Payload {
 	t.Helper()
