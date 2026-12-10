@@ -1562,6 +1562,42 @@ func (e CustomTokenTypeType) Valid() bool {
 	}
 }
 
+// Defines values for DynamicClientExtensionBackchannelMode.
+const (
+	DynamicClientExtensionBackchannelModeMappingRule      DynamicClientExtensionBackchannelMode = "mapping_rule"
+	DynamicClientExtensionBackchannelModeServerConnection DynamicClientExtensionBackchannelMode = "server_connection"
+)
+
+// Valid indicates whether the value is a known member of the DynamicClientExtensionBackchannelMode enum.
+func (e DynamicClientExtensionBackchannelMode) Valid() bool {
+	switch e {
+	case DynamicClientExtensionBackchannelModeMappingRule:
+		return true
+	case DynamicClientExtensionBackchannelModeServerConnection:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DynamicClientExtensionTxnPropagationMode.
+const (
+	GenerateNew    DynamicClientExtensionTxnPropagationMode = "generate_new"
+	InheritSubject DynamicClientExtensionTxnPropagationMode = "inherit_subject"
+)
+
+// Valid indicates whether the value is a known member of the DynamicClientExtensionTxnPropagationMode enum.
+func (e DynamicClientExtensionTxnPropagationMode) Valid() bool {
+	switch e {
+	case GenerateNew:
+		return true
+	case InheritSubject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DynamicClientRequestApplicationType.
 const (
 	DynamicClientRequestApplicationTypeNative DynamicClientRequestApplicationType = "native"
@@ -2045,6 +2081,24 @@ func (e OAuthProviderTokenSettingsAccessTokenType) Valid() bool {
 	}
 }
 
+// Defines values for OAuthProviderTokenSettingsBackchannelMode.
+const (
+	OAuthProviderTokenSettingsBackchannelModeMappingRule      OAuthProviderTokenSettingsBackchannelMode = "mapping_rule"
+	OAuthProviderTokenSettingsBackchannelModeServerConnection OAuthProviderTokenSettingsBackchannelMode = "server_connection"
+)
+
+// Valid indicates whether the value is a known member of the OAuthProviderTokenSettingsBackchannelMode enum.
+func (e OAuthProviderTokenSettingsBackchannelMode) Valid() bool {
+	switch e {
+	case OAuthProviderTokenSettingsBackchannelModeMappingRule:
+		return true
+	case OAuthProviderTokenSettingsBackchannelModeServerConnection:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OAuthProviderTokenSettingsSigningAlgorithm.
 const (
 	OAuthProviderTokenSettingsSigningAlgorithmES256 OAuthProviderTokenSettingsSigningAlgorithm = "ES256"
@@ -2278,9 +2332,6 @@ type Client struct {
 	GenerateVerificationUriQrcode *bool               `json:"generate_verification_uri_qrcode,omitempty" yaml:"generate_verification_uri_qrcode,omitempty"`
 	GrantTypes                    *[]ClientGrantTypes `json:"grant_types,omitempty" yaml:"grant_types,omitempty"`
 
-	// IdTokenClaims List of claims for id_token and user information.
-	IdTokenClaims *[]string `json:"id_token_claims,omitempty" yaml:"id_token_claims,omitempty"`
-
 	// IdTokenEncryptedResponseAlg JWE "alg" algorithm REQUIRED for encrypting the ID Token issued to this Client.
 	IdTokenEncryptedResponseAlg *ClientIdTokenEncryptedResponseAlg `json:"id_token_encrypted_response_alg,omitempty" yaml:"id_token_encrypted_response_alg,omitempty"`
 
@@ -2395,9 +2446,6 @@ type Client struct {
 	// TlsClientCertificateBoundAccessTokens Indicate the client's intention to use mutual-TLS client
 	// certificate-bound access tokens.
 	TlsClientCertificateBoundAccessTokens *bool `json:"tls_client_certificate_bound_access_tokens,omitempty" yaml:"tls_client_certificate_bound_access_tokens,omitempty"`
-
-	// TokenClaims List of claims for introspect and JWT access token.
-	TokenClaims *[]string `json:"token_claims,omitempty" yaml:"token_claims,omitempty"`
 
 	// TokenEndpointAuthMethod Requested Client Authentication method for the Token Endpoint
 	TokenEndpointAuthMethod *ClientTokenEndpointAuthMethod `json:"token_endpoint_auth_method,omitempty" yaml:"token_endpoint_auth_method,omitempty"`
@@ -2575,9 +2623,6 @@ type ClientMetadata struct {
 	// GrantTypes Array of grant types that the client may use. The allowed grant types are 'authorization_code', 'implicit', 'password', and 'refresh_token'.
 	GrantTypes *[]string `json:"grant_types,omitempty" yaml:"grant_types,omitempty"`
 
-	// IdTokenClaims List of claims for id_token and user information.
-	IdTokenClaims *[]string `json:"id_token_claims,omitempty" yaml:"id_token_claims,omitempty"`
-
 	// IdTokenEncryptedResponseAlg JWE alg algorithm required for encrypting the ID Token assigned to this client.
 	IdTokenEncryptedResponseAlg *string `json:"id_token_encrypted_response_alg,omitempty" yaml:"id_token_encrypted_response_alg,omitempty"`
 
@@ -2643,9 +2688,6 @@ type ClientMetadata struct {
 
 	// TlsClientCertificateBoundAccessTokens Indicates if certificate binding for access token is required.
 	TlsClientCertificateBoundAccessTokens *bool `json:"tls_client_certificate_bound_access_tokens,omitempty" yaml:"tls_client_certificate_bound_access_tokens,omitempty"`
-
-	// TokenClaims List of claims for introspect and JWT access token.
-	TokenClaims *[]string `json:"token_claims,omitempty" yaml:"token_claims,omitempty"`
 
 	// TokenEndpointAuthMethod The client authentication method for the token endpoint.
 	TokenEndpointAuthMethod *ClientMetadataTokenEndpointAuthMethod `json:"token_endpoint_auth_method,omitempty" yaml:"token_endpoint_auth_method,omitempty"`
@@ -2780,9 +2822,6 @@ type ClientPayload struct {
 	GenerateVerificationUriQrcode *bool                      `json:"generate_verification_uri_qrcode,omitempty" yaml:"generate_verification_uri_qrcode,omitempty"`
 	GrantTypes                    *[]ClientPayloadGrantTypes `json:"grant_types,omitempty" yaml:"grant_types,omitempty"`
 
-	// IdTokenClaims List of claims for id_token and user information.
-	IdTokenClaims *[]string `json:"id_token_claims,omitempty" yaml:"id_token_claims,omitempty"`
-
 	// IdTokenEncryptedResponseAlg JWE "alg" algorithm REQUIRED for encrypting the ID Token issued to this Client.
 	IdTokenEncryptedResponseAlg *ClientPayloadIdTokenEncryptedResponseAlg `json:"id_token_encrypted_response_alg,omitempty" yaml:"id_token_encrypted_response_alg,omitempty"`
 
@@ -2894,9 +2933,6 @@ type ClientPayload struct {
 	// TlsClientCertificateBoundAccessTokens Indicate the client's intention to use mutual-TLS client
 	// certificate-bound access tokens.
 	TlsClientCertificateBoundAccessTokens *bool `json:"tls_client_certificate_bound_access_tokens,omitempty" yaml:"tls_client_certificate_bound_access_tokens,omitempty"`
-
-	// TokenClaims List of claims for introspect and JWT access token.
-	TokenClaims *[]string `json:"token_claims,omitempty" yaml:"token_claims,omitempty"`
 
 	// TokenEndpointAuthMethod Requested Client Authentication method for the Token Endpoint
 	TokenEndpointAuthMethod *ClientPayloadTokenEndpointAuthMethod `json:"token_endpoint_auth_method,omitempty" yaml:"token_endpoint_auth_method,omitempty"`
@@ -3126,9 +3162,6 @@ type ClientWriteRequest struct {
 	GenerateVerificationUriQrcode *bool                           `json:"generate_verification_uri_qrcode,omitempty" yaml:"generate_verification_uri_qrcode,omitempty"`
 	GrantTypes                    *[]ClientWriteRequestGrantTypes `json:"grant_types,omitempty" yaml:"grant_types,omitempty"`
 
-	// IdTokenClaims List of claims for id_token and user information.
-	IdTokenClaims *[]string `json:"id_token_claims,omitempty" yaml:"id_token_claims,omitempty"`
-
 	// IdTokenEncryptedResponseAlg JWE "alg" algorithm REQUIRED for encrypting the ID Token issued to this Client.
 	IdTokenEncryptedResponseAlg *ClientWriteRequestIdTokenEncryptedResponseAlg `json:"id_token_encrypted_response_alg,omitempty" yaml:"id_token_encrypted_response_alg,omitempty"`
 
@@ -3244,9 +3277,6 @@ type ClientWriteRequest struct {
 	// certificate-bound access tokens.
 	TlsClientCertificateBoundAccessTokens *bool `json:"tls_client_certificate_bound_access_tokens,omitempty" yaml:"tls_client_certificate_bound_access_tokens,omitempty"`
 
-	// TokenClaims List of claims for introspect and JWT access token.
-	TokenClaims *[]string `json:"token_claims,omitempty" yaml:"token_claims,omitempty"`
-
 	// TokenEndpointAuthMethod Requested Client Authentication method for the Token Endpoint
 	TokenEndpointAuthMethod *ClientWriteRequestTokenEndpointAuthMethod `json:"token_endpoint_auth_method,omitempty" yaml:"token_endpoint_auth_method,omitempty"`
 
@@ -3337,7 +3367,7 @@ type ClientWriteRequestUserinfoEncryptedResponseEnc string
 // ClientWriteRequestUserinfoSignedResponseAlg JWS "alg" algorithm REQUIRED for signing UserInfo Responses
 type ClientWriteRequestUserinfoSignedResponseAlg string
 
-// CustomTokenType defines model for CustomTokenType.
+// CustomTokenType Two forms are supported. Legacy form: type, issuer and validate describe one issuer, and name is a unique custom token type. Issuers form: name is urn:ietf:params:oauth:token-type:jwt and issuers maps each trusted issuer (the iss claim of incoming tokens) to its configuration, so several providers can be trusted for the same token type. The two forms cannot be mixed. type, issuer and validate are absent in the issuers form.
 type CustomTokenType struct {
 	// CreatedAt Unix timestamp (milliseconds) when this custom token type was created.
 	CreatedAt *int64 `json:"created_at,omitempty" yaml:"created_at,omitempty"`
@@ -3354,25 +3384,28 @@ type CustomTokenType struct {
 	// IdentityMappingRule Name of a mapping rule. Independent of identityMapping: fallback of the filter, or the only mechanism. Existence of the rule is not checked on write.
 	IdentityMappingRule *string `json:"identityMappingRule,omitempty" yaml:"identityMappingRule,omitempty"`
 
-	// Issuer Trusted issuer. Must match the iss claim of incoming tokens.
+	// Issuer Legacy form only. Trusted issuer. Must match the iss claim of incoming tokens.
 	//
 	// Example: https://www.ibm.com
-	Issuer string `json:"issuer" yaml:"issuer"`
+	Issuer *string `json:"issuer,omitempty" yaml:"issuer,omitempty"`
 
-	// Name Value clients send as subject_token_type / actor_token_type. Unique, immutable after creation, and must not collide with a built-in token type.
+	// Issuers Issuers form only. Map from issuer (matched against the iss claim of incoming tokens, https URL) to its configuration.
+	Issuers *map[string]CustomTokenTypeIssuer `json:"issuers,omitempty" yaml:"issuers,omitempty"`
+
+	// Name Value clients send as subject_token_type / actor_token_type. Unique and immutable after creation. In the legacy form it must not collide with a built-in token type. In the issuers form it must be urn:ietf:params:oauth:token-type:jwt.
 	//
 	//
 	// Example: urn:test:com
 	Name string `json:"name" yaml:"name"`
 
 	// Type Discriminator of the token type. Immutable after creation. Currently only JWT is supported.
-	Type CustomTokenTypeType `json:"type" yaml:"type"`
+	Type *CustomTokenTypeType `json:"type,omitempty" yaml:"type,omitempty"`
 
 	// UpdatedAt Unix timestamp (milliseconds) when this custom token type was last updated.
 	UpdatedAt *int64 `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
 
 	// Validate How incoming tokens of this type are validated. Exactly one of jwksUri and jwks is required.
-	Validate CustomTokenTypeValidate `json:"validate" yaml:"validate"`
+	Validate *CustomTokenTypeValidate `json:"validate,omitempty" yaml:"validate,omitempty"`
 }
 
 // CustomTokenTypeIdentityMapping Declarative lookup that links the token subject to a local identity. Active only if searchBy is set.
@@ -3382,7 +3415,7 @@ type CustomTokenTypeIdentityMapping struct {
 	// Example: agent
 	EntityType *string `json:"entityType,omitempty" yaml:"entityType,omitempty"`
 
-	// SearchBy Field of the local identity that is compared with the subject value.
+	// SearchBy Field of the local identity that is compared with the value of the subjectId claim.
 	//
 	// Example: username
 	SearchBy *string `json:"searchBy,omitempty" yaml:"searchBy,omitempty"`
@@ -3396,6 +3429,38 @@ type CustomTokenTypeIdentityMapping struct {
 	//
 	// Example: verify_saas_user
 	UserRegistryConnection *string `json:"userRegistryConnection,omitempty" yaml:"userRegistryConnection,omitempty"`
+}
+
+// CustomTokenTypeIssuer Trust configuration of one issuer in the issuers form. Exactly one of jwks_uri and jwks is required. allowedSigningAlgs is optional here; if present each entry must be a supported algorithm.
+type CustomTokenTypeIssuer struct {
+	// AllowedKids Whitelist of key IDs. Empty means any key of the JWKS is accepted.
+	AllowedKids *[]string `json:"allowedKids,omitempty" yaml:"allowedKids,omitempty"`
+
+	// AllowedSigningAlgs Whitelist of JWA signing algorithms. Supported: RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, ES512.
+	AllowedSigningAlgs *[]string `json:"allowedSigningAlgs,omitempty" yaml:"allowedSigningAlgs,omitempty"`
+
+	// ClockSkew Clock skew tolerance in seconds.
+	ClockSkew *int `json:"clockSkew,omitempty" yaml:"clockSkew,omitempty"`
+
+	// IdentityMapping Declarative lookup that links the token subject to a local identity. Active only if searchBy is set.
+	IdentityMapping *CustomTokenTypeIdentityMapping `json:"identityMapping,omitempty" yaml:"identityMapping,omitempty"`
+
+	// IdentityMappingRule Name of a mapping rule. Independent of identityMapping: fallback of the filter, or the only mechanism. Existence of the rule is not checked on write.
+	IdentityMappingRule *string `json:"identityMappingRule,omitempty" yaml:"identityMappingRule,omitempty"`
+
+	// Jwks Inline JWKS (public keys only), alternative to jwks_uri. Keys carrying private parameters (d, p, q, dp, dq, qi) are rejected.
+	Jwks *map[string]interface{} `json:"jwks,omitempty" yaml:"jwks,omitempty"`
+
+	// JwksUri Remote JWKS endpoint (https only), fetched at runtime. Alternative to jwks.
+	//
+	// Example: https://abc.verify.ibm.com/oauth2/jwks
+	JwksUri *string `json:"jwks_uri,omitempty" yaml:"jwks_uri,omitempty"`
+
+	// ToleranceWindow Wider validity window for iat/exp in seconds. 0 or omitted means the default (1 hour).
+	ToleranceWindow *int `json:"toleranceWindow,omitempty" yaml:"toleranceWindow,omitempty"`
+
+	// ValidateJti If true, the jti claim is checked for replay.
+	ValidateJti *bool `json:"validateJti,omitempty" yaml:"validateJti,omitempty"`
 }
 
 // CustomTokenTypeListResponse defines model for CustomTokenTypeListResponse.
@@ -3455,16 +3520,17 @@ type CustomTokenTypeWriteRequest struct {
 	Id *string `json:"id,omitempty" yaml:"id,omitempty"`
 
 	// IdentityMapping Declarative lookup that links the token subject to a local identity. Active only if searchBy is set.
-	IdentityMapping     *CustomTokenTypeIdentityMapping `json:"identityMapping,omitempty" yaml:"identityMapping,omitempty"`
-	IdentityMappingRule *string                         `json:"identityMappingRule,omitempty" yaml:"identityMappingRule,omitempty"`
-	Issuer              string                          `json:"issuer" yaml:"issuer"`
-	Name                string                          `json:"name" yaml:"name"`
+	IdentityMapping     *CustomTokenTypeIdentityMapping   `json:"identityMapping,omitempty" yaml:"identityMapping,omitempty"`
+	IdentityMappingRule *string                           `json:"identityMappingRule,omitempty" yaml:"identityMappingRule,omitempty"`
+	Issuer              *string                           `json:"issuer,omitempty" yaml:"issuer,omitempty"`
+	Issuers             *map[string]CustomTokenTypeIssuer `json:"issuers,omitempty" yaml:"issuers,omitempty"`
+	Name                string                            `json:"name" yaml:"name"`
 
 	// Type Discriminator of the token type. Immutable after creation. Currently only JWT is supported.
-	Type CustomTokenTypeType `json:"type" yaml:"type"`
+	Type *CustomTokenTypeType `json:"type,omitempty" yaml:"type,omitempty"`
 
 	// Validate How incoming tokens of this type are validated. Exactly one of jwksUri and jwks is required.
-	Validate CustomTokenTypeValidate `json:"validate" yaml:"validate"`
+	Validate *CustomTokenTypeValidate `json:"validate,omitempty" yaml:"validate,omitempty"`
 }
 
 // DynamicClientExtension Extension properties for non-standard client metadata.
@@ -3481,11 +3547,29 @@ type DynamicClientExtension struct {
 	// ApplyTokenMapToCc Apply token mapping to client credentials flow.
 	ApplyTokenMapToCc *bool `json:"apply_token_map_to_cc,omitempty" yaml:"apply_token_map_to_cc,omitempty"`
 
+	// AuthorizationDetailsTypeApprovalMode Mapping of authorization detail type to approval mode. Overrides the provider token setting.
+	AuthorizationDetailsTypeApprovalMode *map[string]string `json:"authorization_details_type_approval_mode,omitempty" yaml:"authorization_details_type_approval_mode,omitempty"`
+
 	// AuthorizationDetailsTypeFilters Filters for authorization detail types.
 	AuthorizationDetailsTypeFilters *[]AuthorizationDetailsTypesFilter `json:"authorization_details_type_filters,omitempty" yaml:"authorization_details_type_filters,omitempty"`
 
-	// BackchannelUserAuthChannels List of CIBA user authentication channels based on priority. Supported values are 'email' and 'push'.
+	// BackchannelAccessPolicyId ID of the access policy evaluated at the backchannel (CIBA) authentication endpoint. Overrides the provider token setting of the same name.
+	BackchannelAccessPolicyId *string `json:"backchannel_access_policy_id,omitempty" yaml:"backchannel_access_policy_id,omitempty"`
+
+	// BackchannelActorDelegationEnabled Flag to indicate whether actor delegation is enabled for backchannel (CIBA) authentication.
+	BackchannelActorDelegationEnabled *bool `json:"backchannel_actor_delegation_enabled,omitempty" yaml:"backchannel_actor_delegation_enabled,omitempty"`
+
+	// BackchannelMode How the user is notified and the authentication status is checked for CIBA. 'mapping_rule' uses notify_user_rule_id (required) and check_status_rule_id. 'server_connection' uses backchannel_user_auth_channels (required). Overrides the provider token setting of the same name.
+	BackchannelMode *DynamicClientExtensionBackchannelMode `json:"backchannel_mode,omitempty" yaml:"backchannel_mode,omitempty"`
+
+	// BackchannelUserAuthChannels Server connection names, in priority order, used to authenticate the user. Required when backchannel_mode is 'server_connection'.
 	BackchannelUserAuthChannels *[]string `json:"backchannel_user_auth_channels,omitempty" yaml:"backchannel_user_auth_channels,omitempty"`
+
+	// CheckStatusRuleId JavaScript mapping rule ID invoked to check the CIBA authentication status. When set and the check status endpoint does not start with 'srvconn::', the JS rule is used to determine whether the user has approved or denied the request.
+	CheckStatusRuleId *string `json:"check_status_rule_id,omitempty" yaml:"check_status_rule_id,omitempty"`
+
+	// EnrichRequestRuleId Request enrichment JavaScript reference. Overrides the provider token setting of the same name.
+	EnrichRequestRuleId *string `json:"enrich_request_rule_id,omitempty" yaml:"enrich_request_rule_id,omitempty"`
 
 	// EntityId ID of the entity that owns the client.
 	EntityId *string `json:"entity_id,omitempty" yaml:"entity_id,omitempty"`
@@ -3505,11 +3589,20 @@ type DynamicClientExtension struct {
 	// JwtBearerSearchBy Search criteria for JWT bearer flow.
 	JwtBearerSearchBy *string `json:"jwt_bearer_search_by,omitempty" yaml:"jwt_bearer_search_by,omitempty"`
 
+	// NotifyUserRuleId JavaScript mapping rule ID invoked to notify the user during CIBA backchannel authentication. When set and backchannel_user_auth_channels is empty, the JS rule is used instead of server-connection-based channels.
+	NotifyUserRuleId *string `json:"notify_user_rule_id,omitempty" yaml:"notify_user_rule_id,omitempty"`
+
 	// RequestedTokenTypes Supported requested token types for token exchange.
 	RequestedTokenTypes *[]string `json:"requested_token_types,omitempty" yaml:"requested_token_types,omitempty"`
 
 	// RestrictAuthorizationDetailsTypes Flag to restrict authorization detail types.
 	RestrictAuthorizationDetailsTypes *bool `json:"restrict_authorization_details_types,omitempty" yaml:"restrict_authorization_details_types,omitempty"`
+
+	// RestrictScopes Flag to indicate whether requested scopes must be restricted.
+	RestrictScopes *bool `json:"restrict_scopes,omitempty" yaml:"restrict_scopes,omitempty"`
+
+	// ScopeApprovalMode Mapping of scope to approval mode. Overrides the provider token setting.
+	ScopeApprovalMode *map[string]string `json:"scope_approval_mode,omitempty" yaml:"scope_approval_mode,omitempty"`
 
 	// SkipDefaultMayActValidation Skip default may_act validation.
 	SkipDefaultMayActValidation *bool `json:"skip_default_may_act_validation,omitempty" yaml:"skip_default_may_act_validation,omitempty"`
@@ -3517,12 +3610,24 @@ type DynamicClientExtension struct {
 	// SubjectTokenTypes Supported subject token types for token exchange.
 	SubjectTokenTypes *[]string `json:"subject_token_types,omitempty" yaml:"subject_token_types,omitempty"`
 
+	// TokenAccessPolicyId ID of the access policy evaluated at the token endpoint. Overrides the provider token setting of the same name.
+	TokenAccessPolicyId *string `json:"token_access_policy_id,omitempty" yaml:"token_access_policy_id,omitempty"`
+
 	// TokenExchangeClientGroups Client groups for token exchange.
 	TokenExchangeClientGroups *[]string `json:"token_exchange_client_groups,omitempty" yaml:"token_exchange_client_groups,omitempty"`
 
 	// TransactionContextMapping Mapping rule for transaction context.
 	TransactionContextMapping *string `json:"transaction_context_mapping,omitempty" yaml:"transaction_context_mapping,omitempty"`
+
+	// TxnPropagationMode Option to control transaction token propagation behavior in the token exchange flow.
+	TxnPropagationMode *DynamicClientExtensionTxnPropagationMode `json:"txn_propagation_mode,omitempty" yaml:"txn_propagation_mode,omitempty"`
 }
+
+// DynamicClientExtensionBackchannelMode How the user is notified and the authentication status is checked for CIBA. 'mapping_rule' uses notify_user_rule_id (required) and check_status_rule_id. 'server_connection' uses backchannel_user_auth_channels (required). Overrides the provider token setting of the same name.
+type DynamicClientExtensionBackchannelMode string
+
+// DynamicClientExtensionTxnPropagationMode Option to control transaction token propagation behavior in the token exchange flow.
+type DynamicClientExtensionTxnPropagationMode string
 
 // DynamicClientRequest defines model for DynamicClientRequest.
 type DynamicClientRequest struct {
@@ -3833,7 +3938,31 @@ type OAuthProviderTokenSettings struct {
 	AccessPolicyId             *string                                    `json:"access_policy_id,omitempty" yaml:"access_policy_id,omitempty"`
 	AccessTokenLifetimeSeconds int                                        `json:"access_token_lifetime_seconds" yaml:"access_token_lifetime_seconds"`
 	AccessTokenType            *OAuthProviderTokenSettingsAccessTokenType `json:"access_token_type,omitempty" yaml:"access_token_type,omitempty"`
-	GrantTypes                 []string                                   `json:"grant_types" yaml:"grant_types"`
+
+	// AuthorizationDetailsTypeApprovalMode Mapping of authorization detail type to approval mode.
+	AuthorizationDetailsTypeApprovalMode *map[string]string `json:"authorization_details_type_approval_mode,omitempty" yaml:"authorization_details_type_approval_mode,omitempty"`
+
+	// BackchannelAccessPolicyId Access policy evaluated at the backchannel (CIBA) authentication endpoint. A client extension value of the same name takes precedence.
+	BackchannelAccessPolicyId *string `json:"backchannel_access_policy_id,omitempty" yaml:"backchannel_access_policy_id,omitempty"`
+
+	// BackchannelMode How the user is notified and the authentication status is checked for CIBA. 'mapping_rule' uses notify_user_rule_id (required) and check_status_rule_id. 'server_connection' uses backchannel_user_auth_channels (required). A client extension value of the same name takes precedence.
+	BackchannelMode *OAuthProviderTokenSettingsBackchannelMode `json:"backchannel_mode,omitempty" yaml:"backchannel_mode,omitempty"`
+
+	// BackchannelUserAuthChannels Server connection names, in priority order, used to authenticate the user. Required when backchannel_mode is 'server_connection'.
+	BackchannelUserAuthChannels *[]string `json:"backchannel_user_auth_channels,omitempty" yaml:"backchannel_user_auth_channels,omitempty"`
+
+	// CheckStatusRuleId JavaScript mapping rule ID invoked to check the CIBA authentication status. A client extension value of the same name takes precedence.
+	CheckStatusRuleId *string `json:"check_status_rule_id,omitempty" yaml:"check_status_rule_id,omitempty"`
+
+	// ConsentProvider Name of the server connection of type consent_provider used to assess and store consents.
+	ConsentProvider *string `json:"consent_provider,omitempty" yaml:"consent_provider,omitempty"`
+
+	// EnrichRequestRuleId Request enrichment JavaScript reference. A client extension value of the same name takes precedence.
+	EnrichRequestRuleId *string  `json:"enrich_request_rule_id,omitempty" yaml:"enrich_request_rule_id,omitempty"`
+	GrantTypes          []string `json:"grant_types" yaml:"grant_types"`
+
+	// NotifyUserRuleId JavaScript mapping rule ID invoked to notify the user during CIBA backchannel authentication. Required when backchannel_mode is 'mapping_rule'. A client extension value of the same name takes precedence.
+	NotifyUserRuleId *string `json:"notify_user_rule_id,omitempty" yaml:"notify_user_rule_id,omitempty"`
 
 	// PostMappingRuleId Mapping rule run after the token is built. Maps to Definition.PostMappingRuleID.
 	PostMappingRuleId *string `json:"post_mapping_rule_id,omitempty" yaml:"post_mapping_rule_id,omitempty"`
@@ -3842,9 +3971,12 @@ type OAuthProviderTokenSettings struct {
 	PreMappingRuleId *string `json:"pre_mapping_rule_id,omitempty" yaml:"pre_mapping_rule_id,omitempty"`
 
 	// PreauthAccessPolicyId Access policy evaluated for the pre-authorized flow. Maps to Definition.PreAuthAccessPolicyID.
-	PreauthAccessPolicyId       *string                                    `json:"preauth_access_policy_id,omitempty" yaml:"preauth_access_policy_id,omitempty"`
-	RefreshTokenLifetimeSeconds *int                                       `json:"refresh_token_lifetime_seconds,omitempty" yaml:"refresh_token_lifetime_seconds,omitempty"`
-	SigningAlgorithm            OAuthProviderTokenSettingsSigningAlgorithm `json:"signing_algorithm" yaml:"signing_algorithm"`
+	PreauthAccessPolicyId       *string `json:"preauth_access_policy_id,omitempty" yaml:"preauth_access_policy_id,omitempty"`
+	RefreshTokenLifetimeSeconds *int    `json:"refresh_token_lifetime_seconds,omitempty" yaml:"refresh_token_lifetime_seconds,omitempty"`
+
+	// ScopeApprovalMode Mapping of scope to approval mode.
+	ScopeApprovalMode *map[string]string                         `json:"scope_approval_mode,omitempty" yaml:"scope_approval_mode,omitempty"`
+	SigningAlgorithm  OAuthProviderTokenSettingsSigningAlgorithm `json:"signing_algorithm" yaml:"signing_algorithm"`
 
 	// SigningKeyLabel Key alias / label within the designated keystore.
 	SigningKeyLabel string `json:"signing_key_label" yaml:"signing_key_label"`
@@ -3852,12 +3984,18 @@ type OAuthProviderTokenSettings struct {
 	// SigningKeyStore Keystore identifier holding the signing key.
 	SigningKeyStore string `json:"signing_key_store" yaml:"signing_key_store"`
 
+	// TokenAccessPolicyId Access policy evaluated at the token endpoint. A client extension value of the same name takes precedence.
+	TokenAccessPolicyId *string `json:"token_access_policy_id,omitempty" yaml:"token_access_policy_id,omitempty"`
+
 	// UserRegistryConnection Server connection to validate user.
 	UserRegistryConnection *string `json:"user_registry_connection,omitempty" yaml:"user_registry_connection,omitempty"`
 }
 
 // OAuthProviderTokenSettingsAccessTokenType defines model for OAuthProviderTokenSettings.AccessTokenType.
 type OAuthProviderTokenSettingsAccessTokenType string
+
+// OAuthProviderTokenSettingsBackchannelMode How the user is notified and the authentication status is checked for CIBA. 'mapping_rule' uses notify_user_rule_id (required) and check_status_rule_id. 'server_connection' uses backchannel_user_auth_channels (required). A client extension value of the same name takes precedence.
+type OAuthProviderTokenSettingsBackchannelMode string
 
 // OAuthProviderTokenSettingsSigningAlgorithm defines model for OAuthProviderTokenSettings.SigningAlgorithm.
 type OAuthProviderTokenSettingsSigningAlgorithm string
@@ -4021,9 +4159,6 @@ type CreateClientJSONRequestBody = ClientWriteRequest
 
 // ReplaceClientJSONRequestBody defines body for ReplaceClient for application/json ContentType.
 type ReplaceClientJSONRequestBody = ClientWriteRequest
-
-// CreateOAuthProviderJSONRequestBody defines body for CreateOAuthProvider for application/json ContentType.
-type CreateOAuthProviderJSONRequestBody = OAuthProviderWriteRequest
 
 // ReplaceOAuthProviderJSONRequestBody defines body for ReplaceOAuthProvider for application/json ContentType.
 type ReplaceOAuthProviderJSONRequestBody = OAuthProviderWriteRequest
@@ -4279,31 +4414,6 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1.0/oauth_providers (the `ListOAuthProviders` operationId).
 	ListOAuthProviders(ctx context.Context, params *ListOAuthProvidersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CreateOAuthProviderWithBody Create an OAuth provider.
-	//
-	// Creates a new OAuth provider definition.
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-	CreateOAuthProviderWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CreateOAuthProvider Create an OAuth provider.
-	//
-	// Creates a new OAuth provider definition.
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-	CreateOAuthProvider(ctx context.Context, body CreateOAuthProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// DeleteOAuthProvider Delete OAuth provider configuration by name.
-	//
-	// Deletes the specified OAuth provider configuration.
-	//
-	// Corresponds with DELETE /v1.0/oauth_providers/{name} (the `DeleteOAuthProvider` operationId).
-	DeleteOAuthProvider(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetOAuthProvider Get OAuth provider configuration by name.
 	//
@@ -4719,61 +4829,6 @@ func (c *APIClient) ReplaceClient(ctx context.Context, id ClientId, body Replace
 // Corresponds with GET /v1.0/oauth_providers (the `ListOAuthProviders` operationId).
 func (c *APIClient) ListOAuthProviders(ctx context.Context, params *ListOAuthProvidersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListOAuthProvidersRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CreateOAuthProviderWithBody Create an OAuth provider.
-//
-// Creates a new OAuth provider definition.
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-func (c *APIClient) CreateOAuthProviderWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateOAuthProviderRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CreateOAuthProvider Create an OAuth provider.
-//
-// Creates a new OAuth provider definition.
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-func (c *APIClient) CreateOAuthProvider(ctx context.Context, body CreateOAuthProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateOAuthProviderRequest(c.Server, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// DeleteOAuthProvider Delete OAuth provider configuration by name.
-//
-// Deletes the specified OAuth provider configuration.
-//
-// Corresponds with DELETE /v1.0/oauth_providers/{name} (the `DeleteOAuthProvider` operationId).
-func (c *APIClient) DeleteOAuthProvider(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteOAuthProviderRequest(c.Server, name)
 	if err != nil {
 		return nil, err
 	}
@@ -5568,80 +5623,6 @@ func NewListOAuthProvidersRequest(server string, params *ListOAuthProvidersParam
 	return req, nil
 }
 
-// NewCreateOAuthProviderRequest calls the generic CreateOAuthProvider builder with application/json body
-func NewCreateOAuthProviderRequest(server string, body CreateOAuthProviderJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewCreateOAuthProviderRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewCreateOAuthProviderRequestWithBody constructs an http.Request for the CreateOAuthProvider method, with any body, and a specified content type
-func NewCreateOAuthProviderRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1.0/oauth_providers")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewDeleteOAuthProviderRequest constructs an http.Request for the DeleteOAuthProvider method
-func NewDeleteOAuthProviderRequest(server string, name string) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "name", name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1.0/oauth_providers/%s", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
 // NewGetOAuthProviderRequest constructs an http.Request for the GetOAuthProvider method
 func NewGetOAuthProviderRequest(server string, name string) (*http.Request, error) {
 	var err error
@@ -5964,33 +5945,6 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1.0/oauth_providers (the `ListOAuthProviders` operationId).
 	ListOAuthProvidersWithResponse(ctx context.Context, params *ListOAuthProvidersParams, reqEditors ...RequestEditorFn) (*ListOAuthProvidersResponse, error)
-
-	// CreateOAuthProviderWithBodyWithResponse Create an OAuth provider.
-	//
-	// Creates a new OAuth provider definition.
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-	CreateOAuthProviderWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOAuthProviderResponse, error)
-
-	// CreateOAuthProviderWithResponse Create an OAuth provider.
-	//
-	// Creates a new OAuth provider definition.
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-	CreateOAuthProviderWithResponse(ctx context.Context, body CreateOAuthProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOAuthProviderResponse, error)
-
-	// DeleteOAuthProviderWithResponse Delete OAuth provider configuration by name.
-	//
-	// Deletes the specified OAuth provider configuration.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with DELETE /v1.0/oauth_providers/{name} (the `DeleteOAuthProvider` operationId).
-	DeleteOAuthProviderWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*DeleteOAuthProviderResponse, error)
 
 	// GetOAuthProviderWithResponse Get OAuth provider configuration by name.
 	//
@@ -7040,130 +6994,6 @@ func (r ListOAuthProvidersResponse) ContentType() string {
 	return ""
 }
 
-// CreateOAuthProviderResponse201Headers the declared response headers of an HTTP 201 response for CreateOAuthProvider
-type CreateOAuthProviderResponse201Headers struct {
-	Location *string
-}
-
-type CreateOAuthProviderResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *OAuthProviderResponse
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *Error
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Error
-	// JSON415 the response for an HTTP 415 `application/json` response
-	JSON415 *Error
-	// JSON500 the response for an HTTP 500 `application/json` response
-	JSON500 *Error
-	// Headers201 the parsed response headers for an HTTP 201 response
-	Headers201 *CreateOAuthProviderResponse201Headers
-}
-
-// GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r CreateOAuthProviderResponse) GetJSON201() *OAuthProviderResponse {
-	return r.JSON201
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r CreateOAuthProviderResponse) GetJSON400() *Error {
-	return r.JSON400
-}
-
-// GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r CreateOAuthProviderResponse) GetJSON409() *Error {
-	return r.JSON409
-}
-
-// GetJSON415 returns the response for an HTTP 415 `application/json` response
-func (r CreateOAuthProviderResponse) GetJSON415() *Error {
-	return r.JSON415
-}
-
-// GetJSON500 returns the response for an HTTP 500 `application/json` response
-func (r CreateOAuthProviderResponse) GetJSON500() *Error {
-	return r.JSON500
-}
-
-// GetBody returns the raw response body bytes
-func (r CreateOAuthProviderResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r CreateOAuthProviderResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r CreateOAuthProviderResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CreateOAuthProviderResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type DeleteOAuthProviderResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *Error
-	// JSON500 the response for an HTTP 500 `application/json` response
-	JSON500 *Error
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r DeleteOAuthProviderResponse) GetJSON404() *Error {
-	return r.JSON404
-}
-
-// GetJSON500 returns the response for an HTTP 500 `application/json` response
-func (r DeleteOAuthProviderResponse) GetJSON500() *Error {
-	return r.JSON500
-}
-
-// GetBody returns the raw response body bytes
-func (r DeleteOAuthProviderResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r DeleteOAuthProviderResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r DeleteOAuthProviderResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r DeleteOAuthProviderResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type GetOAuthProviderResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -7616,51 +7446,6 @@ func (c *ClientWithResponses) ListOAuthProvidersWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseListOAuthProvidersResponse(rsp)
-}
-
-// CreateOAuthProviderWithBodyWithResponse Create an OAuth provider.
-//
-// Creates a new OAuth provider definition.
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-func (c *ClientWithResponses) CreateOAuthProviderWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOAuthProviderResponse, error) {
-	rsp, err := c.CreateOAuthProviderWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateOAuthProviderResponse(rsp)
-}
-
-// CreateOAuthProviderWithResponse Create an OAuth provider.
-//
-// Creates a new OAuth provider definition.
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /v1.0/oauth_providers (the `CreateOAuthProvider` operationId).
-func (c *ClientWithResponses) CreateOAuthProviderWithResponse(ctx context.Context, body CreateOAuthProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOAuthProviderResponse, error) {
-	rsp, err := c.CreateOAuthProvider(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateOAuthProviderResponse(rsp)
-}
-
-// DeleteOAuthProviderWithResponse Delete OAuth provider configuration by name.
-//
-// Deletes the specified OAuth provider configuration.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with DELETE /v1.0/oauth_providers/{name} (the `DeleteOAuthProvider` operationId).
-func (c *ClientWithResponses) DeleteOAuthProviderWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*DeleteOAuthProviderResponse, error) {
-	rsp, err := c.DeleteOAuthProvider(ctx, name, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDeleteOAuthProviderResponse(rsp)
 }
 
 // GetOAuthProviderWithResponse Get OAuth provider configuration by name.
@@ -8514,109 +8299,6 @@ func ParseListOAuthProvidersResponse(rsp *http.Response) (*ListOAuthProvidersRes
 			return nil, err
 		}
 		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseCreateOAuthProviderResponse parses an HTTP response from a CreateOAuthProviderWithResponse call
-func ParseCreateOAuthProviderResponse(rsp *http.Response) (*CreateOAuthProviderResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CreateOAuthProviderResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest OAuthProviderResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON201 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON415 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	switch {
-	case rsp.StatusCode == 201:
-		var headers CreateOAuthProviderResponse201Headers
-		if values := rsp.Header.Values("Location"); len(values) > 0 {
-			var value string
-			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			}
-			headers.Location = &value
-		}
-		response.Headers201 = &headers
-	}
-
-	return response, nil
-}
-
-// ParseDeleteOAuthProviderResponse parses an HTTP response from a DeleteOAuthProviderWithResponse call
-func ParseDeleteOAuthProviderResponse(rsp *http.Response) (*DeleteOAuthProviderResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &DeleteOAuthProviderResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case rsp.StatusCode == 204:
-		break // No content-type
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest Error

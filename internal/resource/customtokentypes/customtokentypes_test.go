@@ -55,6 +55,7 @@ func TestTagsMatch(t *testing.T) {
 		reflect.TypeFor[oauth2.CustomTokenTypeWriteRequest](),
 		reflect.TypeFor[oauth2.CustomTokenTypeListResponse](),
 		reflect.TypeFor[oauth2.CustomTokenTypeValidate](),
+		reflect.TypeFor[oauth2.CustomTokenTypeIssuer](),
 		reflect.TypeFor[oauth2.CustomTokenTypeIdentityMapping](),
 		reflect.TypeFor[oauth2.Error](),
 		reflect.TypeFor[oauth2.ListCustomTokenTypesParams](),
@@ -84,7 +85,7 @@ func TestTemplateDecodesInBothFormats(t *testing.T) {
 		t.Errorf("yaml and json differ:\n%s\n%s", a, b)
 	}
 	v := got[0]
-	if v.Name == "" || string(v.Type) != jwtType || v.Issuer == "" || v.Validate.JwksUri == nil || v.Validate.AllowedSigningAlgs == nil {
+	if v.Name == "" || v.Type == nil || string(*v.Type) != jwtType || v.Issuer == nil || v.Validate == nil || v.Validate.JwksUri == nil || v.Validate.AllowedSigningAlgs == nil {
 		t.Errorf("the template should carry every required property: %+v", v)
 	}
 	b, err := r.Template("yaml")
@@ -248,7 +249,7 @@ func TestGet(t *testing.T) {
 		t.Errorf("object: %+v", obj)
 	}
 	got := obj.Value.(*oauth2.CustomTokenType)
-	if got.Issuer != "https://idp.example.com" || got.IdentityMapping == nil || got.IdentityMapping.SearchBy == nil {
+	if resource.Str(got.Issuer) != "https://idp.example.com" || got.IdentityMapping == nil || got.IdentityMapping.SearchBy == nil {
 		t.Errorf("value: %+v", got)
 	}
 	c := (*calls)[0]
@@ -518,5 +519,30 @@ func TestErrorTranslation(t *testing.T) {
 		if tc.Text != "" && (err == nil || !strings.Contains(err.Error(), tc.Text)) {
 			t.Errorf("%d: error %v should contain %q", tc.Status, err, tc.Text)
 		}
+	}
+}
+
+func TestIssuersForm(t *testing.T) {
+	r := Resource()
+	const issuersJSON = `{"id":"` + typeID + `","name":"` + jwtType + `","issuers":{"https://b.example.com":{"jwks_uri":"https://b.example.com/jwks","clockSkew":30},"https://a.example.com":{"jwks_uri":"https://a.example.com/jwks"}}}`
+	conn, calls := mock(t, func(call) (int, http.Header, string) { return http.StatusCreated, nil, issuersJSON })
+
+	text := "name: " + jwtType + "\nissuers:\n  https://a.example.com:\n    jwks_uri: https://a.example.com/jwks\n  https://b.example.com:\n    jwks_uri: https://b.example.com/jwks\n    clockSkew: 30\n"
+	obj, err := r.Create(t.Context(), conn, parse(t, r, text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := (*calls)[0].Body
+	issuers, _ := body["issuers"].(map[string]any)
+	if len(issuers) != 2 {
+		t.Errorf("issuers must be sent: %v", body)
+	}
+	for _, k := range []string{"type", "issuer", "validate"} {
+		if _, ok := body[k]; ok {
+			t.Errorf("%s must not be sent in the issuers form: %v", k, body)
+		}
+	}
+	if got := issuersCell(obj.Value.(*oauth2.CustomTokenType)); got != "https://a.example.com,https://b.example.com" {
+		t.Errorf("issuers column: %q", got)
 	}
 }
