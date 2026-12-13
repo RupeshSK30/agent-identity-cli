@@ -13,7 +13,7 @@ ibm-agentid context delete <name>
 
 ## Which context is used
 
-In order, the first one set wins:
+The CLI checks these sources in order and uses the first one that is set:
 
 1. The `--context <name>` flag.
 2. The `IBM_AGENTID_CONTEXT` environment variable.

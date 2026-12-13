@@ -62,9 +62,9 @@ For CI, where there is no saved context. See [`internal/resource/spec.md`](../in
 | `IBM_AGENTID_SERVER` | Base URL of the server, an `http` or `https` URL. Used together with the token. | unset |
 | `IBM_AGENTID_TOKEN` | A bearer token, used as is. It is not refreshed, so an expired token fails with the server's `401`. | unset |
 
-* When either is set, both must be, or the command fails. A saved context is not used as a fallback.
+* Set both variables, or neither. If only one is set, the command fails with an error. It does not fall back to a saved context.
 * `config.yaml` and `cache/` are not read or written.
-* `--context` wins: the variables are then ignored and the saved context is used.
+* If you pass `--context`, the variables are ignored and the command uses that saved context.
 * The system trust store is used. A server with a private CA needs a saved context.
 * The token is visible to anything that can read the process environment. It is never printed, logged or saved.
 

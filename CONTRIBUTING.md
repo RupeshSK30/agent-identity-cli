@@ -8,12 +8,13 @@ In general, coding guidelines are specific to the language used.
 
 ### Golang
 
-Please run `golangci-lint run` and fix any issues found.
+Run `golangci-lint run` and fix any issues found.
 
 ## Issues and Questions
 
-If you encounter an issue, have a question or want to suggest an enhancement, you are welcome to submit a [request](/issues).
-Before that, please search for similar issues. It's possible somebody has encountered this issue already.
+If you encounter an issue, have a question or want to suggest an enhancement, submit a [request](https://github.com/ibm-verify/agent-identity-cli/issues). Use the bug report or feature request template.
+Before that, it is recommended to search for similar issues. It's possible somebody has encountered this issue already.
+For a significant change, open an issue to discuss it before you submit a pull request.
 
 ## Pull Requests
 
@@ -22,9 +23,9 @@ If you want to contribute to the repository, here's a quick guide:
 1. Fork the repository
 2. Develop and test your code changes:
     * Follow the coding style as documented above.
-    * Please add one or more tests to validate your changes.
+    * Add one or more tests to validate your changes.
 3. Make sure everything builds/tests cleanly.
-4. Commit your changes. Add a descriptive prefix to commits. The list allowed is as below:
+4. Commit your changes. Add a descriptive prefix to commits. The allowed list is as follows:
    - `feat` for features
    - `fix` for bug fixes
    - `revert` for reversing a change
