@@ -20,29 +20,30 @@ Working rules and status for contributors and coding agents. User-facing usage l
 ## Layout
 
 * `cmd/ibm-agentid`: `main` only. It sets the language, starts logging, handles Ctrl-C and exits 1 on error.
-* `internal/cmd`: the commands. `root.go` builds the root, `data.go` holds the shared `-d` / `--template` / `-o` flags, and each command has its own file and test. The resource verbs are `get.go`, `write.go` (`create`, `replace` and `patch`), `delete.go` and `test.go`. `target.go` lists the resources and parses `<id>` / `--name`, and `connect.go` gets the server and a valid token.
-* `internal/resource`: what the resource verbs need to know about one kind of object (`Def`), and one package per resource. `internal/resource/foo` is the stand-in and the example to copy.
+* `internal/cmd`: the commands. `root.go` builds the root, `data.go` holds the shared `-d` / `--template` / `-o` flags, and each command has its own file and test. The resource commands (`get`, `create`, `replace`, `patch`, `delete` and `test`) are in `get.go`, `write.go` (`create`, `replace` and `patch`), `delete.go` and `test.go`. `target.go` lists the resources and parses `<id>` / `--name`, and `connect.go` gets the server and a valid token.
+* `internal/resource`: what the resource commands need to know about one kind of object (`Def`), and one package per resource. `internal/resource/foo` is the stand-in and the example to copy.
 * `internal/input`: reads `-d` data, decodes it into a payload type, prints templates.
 * `internal/oauth`, `internal/profile`, `internal/i18n`, `internal/logging`: the libraries the commands call.
 
 ## Build
 
 * `make build` writes `bin/ibm-agentid`. `make build-all` and `make build-<os>-<arch>` write `bin/ibm-agentid-<os>-<arch>`.
-* `make check` runs the gate below. `make clean` removes `bin/`.
+* `make check` runs the checks that must pass before you push: `gofmt` (fails if any file needs formatting), `go vet ./...` and `go test -race -count=1 ./...`.
+* `make clean` removes `bin/`.
 
 ## Adding a command
 
-Commands are plain cobra, wired in code, with no `init()` self-registration. `login` and `context` are standalone constructors. The resource verbs (`get`, `create`, `replace`, `patch`, `delete`, `test`) are the exception: they share one `resource.Def` per resource, and `resources()` in `internal/cmd/target.go` lists them by hand. To add a resource, not a command, follow `internal/resource/spec.md` §10.
+Commands are plain cobra, wired in code, with no `init()` self-registration. `login` and `context` are standalone constructors. The resource commands (`get`, `create`, `replace`, `patch`, `delete`, `test`) are the exception: they share one `resource.Def[R, W]` per resource (a read model and a write model), and `resources()` in `internal/cmd/target.go` lists them by hand. To add a resource, not a command, follow `internal/resource/spec.md` §10.
 
-1. Write the requirement in the spec, or in the command's doc if the spec already covers it. Add `docs/<command>.md` (usage, flags, output, examples) and a row in the table below.
+1. Write the requirement in the spec, or in the command's doc if the spec already covers it. Add `docs/<command>.md` (usage, flags, output, examples) and a row for it in the "Where the requirements live" table below.
 2. Add `internal/cmd/<command>.go` with one constructor, `newX(opts *options)`, and register it in `NewRoot`. The work goes in ordinary `runX` functions that `RunE` calls.
 3. Use `options.context` for `--context`. A command that takes data calls `dataFlags.add`, so `-d`, `--template` and `-o` behave the same everywhere. Add a `XxxTemplate` function in `internal/input` for its payload.
 4. Output: stdout holds only data (a template, a token, a table). Confirmations, warnings and prompts go to stderr. Return errors and let `main` print them once.
 5. Help text: `Short`, `Long` and flag descriptions go through `i18n`. `Use` and `Example` stay literal. `--help` must stand alone, because users only have the binary.
-6. A destructive command asks `[y/N]` on stderr, reads stdin with `cmd.InOrStdin()`, and takes `--yes`. No input means no.
+6. A destructive command asks `[y/N]` on stderr, reads the answer from stdin with `cmd.InOrStdin()`, and takes `--yes` to skip the question. If there is no answer (empty or closed stdin), the command does nothing and fails.
 7. Never print an inline secret. Mask it, as `context view` does.
 8. Tests go in `internal/cmd/<command>_test.go`. Use `isolate` (it points `XDG_CONFIG_HOME` at a temp directory, so the real state is never touched), `run` and `runWithInput`, and `seed` for saved contexts.
-9. Run the gate. `make check` runs it.
+9. Run `make check`.
 
 ## Where the requirements live
 
