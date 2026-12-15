@@ -1,18 +1,18 @@
 openapi: 3.0.0
 info:
-  title: IBM Agent Identity Server API
+  title: IBM Agent Identity API
   version: 1.0.0
-  description: 'Consolidated REST API for IBM Agent Identity Server: Agent Registry
+  description: 'Consolidated REST API for IBM Agent Identity: Agent Registry
     (SCIM 2.0), OAuth 2.0 / OIDC Management, and Platform Services.'
 servers:
 - url: https://{host}:{port}
   variables:
     host:
       default: localhost
-      description: Hostname or IP address of the Agent Identity Server
+      description: Hostname or IP address of the Agent Identity service
     port:
       default: '8436'
-      description: HTTPS port of the Agent Identity Server
+      description: HTTPS port of the Agent Identity service
 security:
 - BearerAuth: []
 tags:
@@ -3347,12 +3347,6 @@ components:
         audience:
           type: array
           description: Allowed audience values for tokens issued to this client.
-          items:
-            type: string
-        scopes:
-          type: array
-          description: Allowed scopes as an explicit array (complement to the scope
-            string).
           items:
             type: string
         response_modes:
