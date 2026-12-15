@@ -21,8 +21,8 @@ grant_types:
 # How the client authenticates at the token endpoint: client_secret_basic,
 # client_secret_post, private_key_jwt, tls_client_auth or default.
 token_endpoint_auth_method: client_secret_basic
-# Scopes that the client may request
-scopes: ["task1", "task2"]
+# Space-delimited scopes that the client may request.
+scope: task1 task2
 # Secret of the client. Generated if omitted.
 # client_secret: change-me
 # Free-form labels for grouping and filtering.

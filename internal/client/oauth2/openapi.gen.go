@@ -2384,9 +2384,6 @@ type Client struct {
 	// can use when requesting access tokens.
 	Scope *string `json:"scope,omitempty" yaml:"scope,omitempty"`
 
-	// Scopes Allowed scopes as an explicit array (complement to the scope string).
-	Scopes *[]string `json:"scopes,omitempty" yaml:"scopes,omitempty"`
-
 	// SectorIdentifierUri URL using the https scheme to be used in calculating Pseudonymous
 	// Identifiers by the OIDC Provider. It is not supported by this implementation
 	// since it only support public subject_type.
@@ -2874,9 +2871,6 @@ type ClientPayload struct {
 	// can use when requesting access tokens.
 	Scope *string `json:"scope,omitempty" yaml:"scope,omitempty"`
 
-	// Scopes Allowed scopes as an explicit array (complement to the scope string).
-	Scopes *[]string `json:"scopes,omitempty" yaml:"scopes,omitempty"`
-
 	// SectorIdentifierUri URL using the https scheme to be used in calculating Pseudonymous
 	// Identifiers by the OIDC Provider. It is not supported by this implementation
 	// since it only support public subject_type.
@@ -3213,9 +3207,6 @@ type ClientWriteRequest struct {
 	// Scope Space-delimited string containing list of scope values that the client
 	// can use when requesting access tokens.
 	Scope *string `json:"scope,omitempty" yaml:"scope,omitempty"`
-
-	// Scopes Allowed scopes as an explicit array (complement to the scope string).
-	Scopes *[]string `json:"scopes,omitempty" yaml:"scopes,omitempty"`
 
 	// SectorIdentifierUri URL using the https scheme to be used in calculating Pseudonymous
 	// Identifiers by the OIDC Provider. It is not supported by this implementation
@@ -4044,9 +4035,6 @@ type OnPremClientFields struct {
 
 	// ResponseModes OAuth 2.0 response modes the client may use.
 	ResponseModes *[]string `json:"response_modes,omitempty" yaml:"response_modes,omitempty"`
-
-	// Scopes Allowed scopes as an explicit array (complement to the scope string).
-	Scopes *[]string `json:"scopes,omitempty" yaml:"scopes,omitempty"`
 
 	// SingleLogoutSettings Single logout (SLO) configuration for this client.
 	SingleLogoutSettings *SingleLogoutSettings `json:"single_logout_settings,omitempty" yaml:"single_logout_settings,omitempty"`
